@@ -12,7 +12,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.autodroid"
+        applicationId = "io.github.yurikayel.autodroid"
         minSdk = 29
         targetSdk = 36
         // Robolectric 4.16 covers API 36; keep instrumented runner defaults.

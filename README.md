@@ -1,10 +1,13 @@
 # AutoDroid
 
 [![CI](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A small Android Automotive OS (AAOS) proof of concept: a multi-brand **Calm Cockpit** with live vehicle telemetry, a voice companion, and a radio browser that respects driving restrictions.
+An Android Automotive OS (AAOS) app: a multi-brand **Calm Cockpit** with vehicle telemetry, a voice companion, Media3 internet radio, route-aware weather, and UI that respects driving restrictions.
 
-Everything runs on a standard emulator. Vehicle data and the station directory are simulated behind repository interfaces so real platform sources can be swapped in without touching the UI or the domain rules.
+It runs on a standard emulator. Vehicle telemetry is simulated behind a repository interface so the platform source (`CarPropertyManager`) can be swapped in without touching the UI or the domain rules. Radio streams, geocoding, routing and forecasts use real network services.
+
+**Stack:** Kotlin 2.2 · Jetpack Compose + Material 3 Expressive · Hilt · Room (versioned migrations, exported schemas) · WorkManager · DataStore · Retrofit / OkHttp / kotlinx.serialization · Media3 (`MediaSessionService`) · MapLibre · Coil · R8 release builds · GitHub Actions CI (unit tests, lint, assemble).
 
 ## UI principles (Design for Driving + Material 3 Expressive)
 
@@ -38,11 +41,11 @@ Brand themes are fictional: **Northwind**, **Summit**, **Harbor**. Theme switchi
 Layering by package inside a single `:app` module:
 
 ```
-core/        automotive, designsystem, voice, demo, media
+core/        automotive, designsystem, voice, navigation (OSRM), network, media (Media3), demo, common
 domain/      models, repository interfaces, use cases
-data/        fake repositories
+data/        telemetry (simulated) and radio station repositories
 di/          Hilt modules, application CoroutineScope
-feature/     dashboard (Drive), radio
+feature/     dashboard (Drive), radio, weather (own data/domain/ui layers: Room, WorkManager sync, Open-Meteo, Nominatim, Wikipedia)
 ```
 
 ```mermaid
@@ -67,7 +70,7 @@ flowchart LR
 | `FakeTelemetryRepository` | `CarPropertyManager` / VHAL for speed, fuel, gear, RPM |
 | `DrivingStateManager` (speed > 5 km/h) | `CarUxRestrictionsManager` |
 | Cap at 4 stations while moving | `getMaxCumulativeContentItems()` under `LIMIT_CONTENT` |
-| `FakeRadioRepository` + `DemoScenarioStore` | Broadcast / station directory API with the same `Result` contract |
+| Curated HTTPS stream catalog played through Media3 (`DemoScenarioStore` adds Empty / Error states in debug) | Broadcast / station directory API with the same `Result` contract |
 
 ## Decisions and trade-offs
 
@@ -83,7 +86,9 @@ flowchart LR
 ./gradlew testDebugUnitTest
 ```
 
-Local JVM tests cover ViewModels, the driving-restriction use case, voice parsing, Drive focus-mode UI, radio empty/error/restricted rows (including ≥ 76 dp targets), and the gauge card.
+Local JVM tests (JUnit, Robolectric, MockK, coroutines-test, MockWebServer) cover ViewModels, the driving-restriction use case, voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
+
+CI runs `testDebugUnitTest lintDebug assembleDebug` on every pull request.
 
 ## Build and run
 
@@ -91,22 +96,15 @@ Local JVM tests cover ViewModels, the driving-restriction use case, voice parsin
 - `compileSdk 37`, `targetSdk 36`.
 
 ```
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.9.10-hotspot"
-./gradlew clean assembleDebug testDebugUnitTest
+# JAVA_HOME must point to a JDK 21
+./gradlew assembleDebug testDebugUnitTest
 ```
 
 Prefer an **Automotive AVD** in landscape for the Calm Cockpit layout. Debug builds also install on a phone emulator (debug manifest relaxes the automotive feature). Use the Theme item in the nav suite to cycle brands; tap or long-press the voice orb on Drive.
 
 ## Screenshots
 
-Captured on `medium_phone` (`c:\project\autodroid-shots`):
-
-| Shot | What it shows |
-| --- | --- |
-| `50-drive-parked-land.png` | Landscape Drive — media + orb anchored at bottom |
-| `51-drive-moving-land.png` | Landscape focus mode — no dead zone under media |
-| `52-phone-drive-moving.png` | Phone focus — brand headline hidden |
-| `53-phone-radio-detail.png` | Phone station detail with Now playing chip |
+Screenshots and a short demo video will be added after the design-system pass (dark mode, contrast, app icon). Planned shots: landscape Drive parked vs. moving (focus mode), phone Drive while moving, radio station detail, and the weather route view.
 
 ## Voice (weather demo)
 
@@ -122,3 +120,7 @@ From Drive, tap the orb or use simulation: *“what is the weather”*, *“weat
 ## Contributing
 
 This repository uses Gitflow (`feature/*` -> `develop` -> `main`). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture decision records](docs/adr/README.md).
+
+## License
+
+[MIT](LICENSE). Radio streams belong to their broadcasters and are used here for demonstration only. Check each station's terms before any public distribution.
