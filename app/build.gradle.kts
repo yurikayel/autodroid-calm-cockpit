@@ -64,9 +64,8 @@ android {
 androidComponents {
     // Compose UI tests need the ui-test-manifest activity, which only ships in debug.
     beforeVariants(selector().withBuildType("release")) { builder ->
-        // AGP 9 only exposes hostTests on the internal-ish HasHostTestsBuilder interface; the
-        // public VariantBuilder has no API to disable a host test type, hence the cast. Remove it
-        // once AGP offers a public alternative.
+        // VariantBuilder has no direct API to disable host tests; AGP 9 exposes it through
+        // HasHostTestsBuilder, which only some variant builders implement, hence the safe cast.
         (builder as? com.android.build.api.variant.HasHostTestsBuilder)
             ?.hostTests
             ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
