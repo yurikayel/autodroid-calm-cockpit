@@ -144,7 +144,7 @@ class WeatherForecastCollaboratorTest {
     }
 
     @Test
-    fun `days with missing fields are dropped instead of zero-filled`() = runTest {
+    fun `a core gap ends the day list instead of zero-filling it`() = runTest {
         coEvery { forecastApi.getForecast(any(), any(), any(), any()) } returns response(
             dates = listOf("2026-12-06", "2026-12-07", "2026-12-08"),
             // Third day lacks weather code / temperatures (truncated arrays).
@@ -161,14 +161,14 @@ class WeatherForecastCollaboratorTest {
     }
 
     @Test
-    fun `response without a single complete day fails and keeps the cache`() = runTest {
+    fun `missing core on day 0 fails transiently and keeps the cache`() = runTest {
         dao.insertLocation(locationEntity(id = lisbon.id, name = "Lisbon", latitude = lisbon.latitude, longitude = lisbon.longitude))
         dao.insertDailyForecasts(listOf(oldDay()))
         coEvery { forecastApi.getForecast(any(), any(), any(), any()) } returns response(codes = emptyList())
 
         val result = collaborator.refreshForecast(lisbon, force = true)
 
-        assertTrue((result as Result.Error).error is AppError.Unknown)
+        assertTrue((result as Result.Error).error is AppError.NetworkError.Unknown)
         assertEquals(listOf(oldDay()), dao.getDailyForecasts(lisbon.id))
     }
 

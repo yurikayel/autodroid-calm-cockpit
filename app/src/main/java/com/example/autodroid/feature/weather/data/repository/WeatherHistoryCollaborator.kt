@@ -72,7 +72,8 @@ class WeatherHistoryCollaborator @Inject constructor(
      *
      * Proximity (≤ [LocationHistoryDeduper.PROXIMITY_DEGREES]) wins; otherwise a name+country
      * match is accepted only within [LocationHistoryDeduper.NAME_MATCH_MAX_KM] so homonyms in
-     * one country stay separate. Rows with a different positive (GeoNames) id are never merged.
+     * one country stay separate. Rows with a different positive (GeoNames) id are never merged,
+     * nor are two different hub/catalog ids with different names (capital vs suburb seeds).
      * The nearest candidate wins; ties go to the most recently viewed.
      */
     suspend fun findDuplicateLocation(location: Location): LocationEntity? {
@@ -93,7 +94,8 @@ class WeatherHistoryCollaborator @Inject constructor(
     }
 
     private fun isMergeable(location: Location, row: LocationEntity): Boolean =
-        !LocationHistoryDeduper.areDistinctAuthoritativeIds(location.id, row.id)
+        !LocationHistoryDeduper.areDistinctAuthoritativeIds(location.id, row.id) &&
+            !LocationHistoryDeduper.areDistinctCuratedSeeds(location.id, location.name, row.id, row.name)
 
     private fun nearest(location: Location, rows: List<LocationEntity>): LocationEntity? =
         rows.minWithOrNull(

@@ -149,6 +149,42 @@ class WeatherHistoryCollaboratorTest {
     }
 
     @Test
+    fun `proximity - distinct catalog cities with different names are never merged`() = runTest {
+        // Catalog seeds (country_cities.json): Kópavogur is 4.1 km from Reykjavík and
+        // Hafnarfjörður 5.2 km from Kópavogur — all inside the proximity box.
+        val reykjavik = Location(-200_100L, "Reykjavík", 64.1466, -21.9426, "Iceland", null)
+        val kopavogur = Location(-200_101L, "Kópavogur", 64.1123, -21.9123, "Iceland", null)
+        val hafnarfjordur = Location(-200_102L, "Hafnarfjörður", 64.0671, -21.9377, "Iceland", null)
+
+        collaborator.markLocationViewed(reykjavik)
+        collaborator.markLocationViewed(kopavogur)
+        collaborator.markLocationViewed(hafnarfjordur)
+
+        // Another curated seed between them (Garðabær) does not attach to any of the three.
+        assertNull(collaborator.findDuplicateLocation(Location(-200_103L, "Garðabær", 64.0889, -21.9220, "Iceland", null)))
+        assertEquals(
+            setOf(reykjavik.id, kopavogur.id, hafnarfjordur.id),
+            dao.allLocations.map { it.id }.toSet()
+        )
+    }
+
+    @Test
+    fun `proximity - hub and catalog seeds of the same city still merge`() = runTest {
+        dao.insertLocation(locationEntity(id = -102L, name = "Lisbon", latitude = 38.7223, longitude = -9.1393, country = "Portugal"))
+        val catalogLisbon = Location(-200_050L, "Lisbon", 38.7169, -9.1399, "Portugal", null)
+
+        assertEquals(-102L, collaborator.findDuplicateLocation(catalogLisbon)?.id)
+    }
+
+    @Test
+    fun `proximity - Nominatim pin still merges into a nearby catalog city with another name`() = runTest {
+        dao.insertLocation(locationEntity(id = -200_100L, name = "Reykjavík", latitude = 64.1466, longitude = -21.9426, country = "Iceland"))
+        val pin = Location(-1_000_777L, "Miðborg", 64.1470, -21.9400, "Iceland", null)
+
+        assertEquals(-200_100L, collaborator.findDuplicateLocation(pin)?.id)
+    }
+
+    @Test
     fun `markLocationViewed - concurrent views of one new city create a single row`() = runTest {
         val gps = Location(id = -1_000_001L, name = "Porto", latitude = 41.1579, longitude = -8.6291, country = "Portugal", admin1 = null)
         val pinNearby = gps.copy(id = -1_000_002L, latitude = 41.1585)

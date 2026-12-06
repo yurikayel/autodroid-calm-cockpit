@@ -24,6 +24,16 @@ class LocationHistoryDeduperTest {
     }
 
     @Test
+    fun `distinct curated seeds with different names never merge by proximity`() {
+        val reykjavik = locationEntity(id = -200_100L, name = "Reykjavík", latitude = 64.1466, longitude = -21.9426, country = "Iceland")
+        val kopavogur = locationEntity(id = -200_101L, name = "Kópavogur", latitude = 64.1123, longitude = -21.9123, country = "Iceland")
+        val hubSameName = reykjavik.copy(id = -150L, name = "reykjavík ")
+        assertFalse(LocationHistoryDeduper.isSameCity(reykjavik, kopavogur))
+        assertTrue(LocationHistoryDeduper.isSameCity(reykjavik, hubSameName))
+        assertEquals(listOf(reykjavik, kopavogur), LocationHistoryDeduper.collapse(listOf(reykjavik, kopavogur)))
+    }
+
+    @Test
     fun `homonyms far apart are different cities`() {
         assertFalse(LocationHistoryDeduper.isSameCity(springfieldIl, springfieldMo))
     }

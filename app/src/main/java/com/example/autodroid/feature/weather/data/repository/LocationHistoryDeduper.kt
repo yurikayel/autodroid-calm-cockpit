@@ -15,8 +15,11 @@ import kotlin.math.sqrt
  * 1. Same Room id → same city.
  * 2. Two **different positive** ids are distinct GeoNames / Open-Meteo entities → never merged,
  *    however close (neighbouring towns, a suburb next to its city).
- * 3. Coordinates within [PROXIMITY_DEGREES] on both axes → same city (Nominatim vs GeoNames pin).
- * 4. Same normalized name+country **and** within [NAME_MATCH_MAX_KM] → same city. The distance
+ * 3. Two **different curated** ids (hub `-101…`, catalog `-200_000…`) with **different names** are
+ *    distinct seeds → never merged by proximity (Reykjavík / Kópavogur / Hafnarfjörður sit
+ *    4–5 km apart). Same-name curated seeds (hub Lisbon vs catalog Lisbon) still merge.
+ * 4. Coordinates within [PROXIMITY_DEGREES] on both axes → same city (Nominatim vs GeoNames pin).
+ * 5. Same normalized name+country **and** within [NAME_MATCH_MAX_KM] → same city. The distance
  *    guard stops homonyms (Springfield IL vs Springfield MO, Portland ME vs OR, San José CR
  *    cities…) from sharing an id and overwriting each other's forecasts.
  *
@@ -65,6 +68,7 @@ internal object LocationHistoryDeduper {
     ): Boolean {
         if (idA == idB) return true
         if (areDistinctAuthoritativeIds(idA, idB)) return false
+        if (areDistinctCuratedSeeds(idA, nameA, idB, nameB)) return false
         if (withinProximity(latA, lngA, latB, lngB)) return true
         return sameNormalizedNameCountry(nameA, countryA, nameB, countryB) &&
             distanceKm(latA, lngA, latB, lngB) <= NAME_MATCH_MAX_KM
@@ -73,6 +77,21 @@ internal object LocationHistoryDeduper {
     /** Two different positive ids come from GeoNames / Open-Meteo and name different places. */
     fun areDistinctAuthoritativeIds(idA: Long, idB: Long): Boolean =
         idA > 0L && idB > 0L && idA != idB
+
+    /**
+     * Two different curated ids (hub / catalog, i.e. negative but not Nominatim) whose names
+     * differ: both come from hand-made lists where each entry is a separate city, so being close
+     * (a capital and its suburbs) is not evidence they are the same place.
+     */
+    fun areDistinctCuratedSeeds(idA: Long, nameA: String, idB: Long, nameB: String): Boolean =
+        idA != idB && isCuratedId(idA) && isCuratedId(idB) &&
+            !nameA.trim().equals(nameB.trim(), ignoreCase = true)
+
+    /** Hub (`-101…`) and catalog (`-200_000…`) ids; Nominatim stubs are `≤ -1_000_000`. */
+    fun isCuratedId(id: Long): Boolean = id < 0L && id > NOMINATIM_ID_CEILING
+
+    /** Nominatim synthetic ids are `-(1_000_000 + placeId)`, see `WeatherGeocodingCollaborator`. */
+    const val NOMINATIM_ID_CEILING = -1_000_000L
 
     /**
      * Closest [candidates] within [PROXIMITY_DEGREES] of [latitude]/[longitude], or null.
