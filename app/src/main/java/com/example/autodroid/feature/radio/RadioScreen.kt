@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.autodroid.BuildConfig
 import com.example.autodroid.core.demo.DemoScenario
 import com.example.autodroid.core.designsystem.AmbientBackground
 import com.example.autodroid.core.designsystem.AutoIcons
@@ -92,7 +91,11 @@ fun RadioRoute(
                                     navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id)
                                 }
                             },
-                            onOpenDemo = { showDemoSheet = true }
+                            onOpenDemo = if (viewModel.demoControlsAvailable) {
+                                { showDemoSheet = true }
+                            } else {
+                                null
+                            }
                         )
                     }
                 },
@@ -121,12 +124,16 @@ fun RadioRoute(
                 uiState = uiState,
                 onRetry = viewModel::loadStations,
                 onStationClick = onStationClick,
-                onOpenDemo = { showDemoSheet = true }
+                onOpenDemo = if (viewModel.demoControlsAvailable) {
+                    { showDemoSheet = true }
+                } else {
+                    null
+                }
             )
         }
     }
 
-    if (showDemoSheet && BuildConfig.DEBUG) {
+    if (showDemoSheet && viewModel.demoControlsAvailable) {
         ModalBottomSheet(
             onDismissRequest = { showDemoSheet = false },
             sheetState = rememberModalBottomSheetState()
@@ -159,7 +166,7 @@ private fun RadioListPane(
     uiState: RadioUiState,
     onRetry: () -> Unit,
     onStationClick: (String) -> Unit,
-    onOpenDemo: () -> Unit
+    onOpenDemo: (() -> Unit)?
 ) {
     val dimens = LocalCarDimens.current
     Column(modifier = Modifier.fillMaxSize()) {
@@ -171,7 +178,7 @@ private fun RadioListPane(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Stations", style = MaterialTheme.typography.headlineMedium)
-            if (BuildConfig.DEBUG) {
+            if (onOpenDemo != null) {
                 IconButton(
                     onClick = onOpenDemo,
                     modifier = Modifier.size(dimens.touchTarget)
@@ -211,7 +218,12 @@ fun RadioScreen(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    GenreAvatar(genre = "Empty", modifier = Modifier.size(96.dp))
+                    Icon(
+                        AutoIcons.Radio,
+                        contentDescription = null,
+                        modifier = Modifier.size(96.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("No stations available.", style = MaterialTheme.typography.titleLarge)
                 }
@@ -304,11 +316,6 @@ fun StationRow(station: RadioStation, onClick: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-fun StationCard(station: RadioStation, onClick: () -> Unit) {
-    StationRow(station, onClick)
 }
 
 @Composable

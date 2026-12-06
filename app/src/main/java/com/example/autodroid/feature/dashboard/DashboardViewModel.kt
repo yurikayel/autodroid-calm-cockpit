@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.autodroid.core.automotive.DrivingStateManager
 import com.example.autodroid.core.automotive.SettingsManager
 import com.example.autodroid.core.media.NowPlayingStore
+import com.example.autodroid.core.media.RadioPlayer
 import com.example.autodroid.core.demo.DemoNavigationDestination
 import com.example.autodroid.core.navigation.NavigationManager
 import com.example.autodroid.core.voice.VoiceAction
@@ -31,6 +32,7 @@ class DashboardViewModel @Inject constructor(
     private val settingsManager: SettingsManager,
     private val voiceAssistantManager: VoiceAssistantManager,
     private val nowPlayingStore: NowPlayingStore,
+    private val radioPlayer: RadioPlayer,
     private val navigationManager: NavigationManager,
     private val navigationRepository: NavigationRepository,
     private val deviceLocationProvider: DeviceLocationProvider
@@ -46,9 +48,9 @@ class DashboardViewModel @Inject constructor(
         settingsManager.cycleBrand()
     }
 
-    fun previousStation() = nowPlayingStore.previous()
+    fun previousStation() = radioPlayer.previous()
 
-    fun nextStation() = nowPlayingStore.next()
+    fun nextStation() = radioPlayer.next()
 
     fun triggerVoiceCommand(isLongPress: Boolean = false) {
         if (isLongPress) {

@@ -2,7 +2,7 @@ package com.example.autodroid.di
 
 import com.example.autodroid.data.repository.FakeTelemetryRepository
 import com.example.autodroid.domain.repository.TelemetryRepository
-import com.example.autodroid.data.repository.FakeRadioRepository
+import com.example.autodroid.data.repository.StreamingRadioRepository
 import com.example.autodroid.domain.repository.RadioRepository
 import dagger.Binds
 import dagger.Module
@@ -23,6 +23,6 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindRadioRepository(
-        fakeRadioRepository: FakeRadioRepository
+        streamingRadioRepository: StreamingRadioRepository
     ): RadioRepository
 }

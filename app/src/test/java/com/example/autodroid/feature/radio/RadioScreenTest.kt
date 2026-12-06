@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.example.autodroid.core.designsystem.AutoDroidTheme
-import com.example.autodroid.data.repository.FakeRadioRepository
+import com.example.autodroid.data.repository.RadioStationCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +55,7 @@ class RadioScreenTest {
     @Test
     fun restrictedList_showsFooterAndOpensStation() {
         var clickedId: String? = null
-        val stations = FakeRadioRepository.STATIONS.take(2)
+        val stations = RadioStationCatalog.STATIONS.take(2)
         render(RadioUiState.Success(stations, hiddenCount = 6), onStationClick = { clickedId = it })
 
         composeRule.onNodeWithText("6 more when parked").assertIsDisplayed()

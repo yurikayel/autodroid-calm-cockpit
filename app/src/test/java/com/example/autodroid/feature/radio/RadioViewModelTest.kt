@@ -3,7 +3,9 @@ package com.example.autodroid.feature.radio
 import com.example.autodroid.core.automotive.DrivingStateManager
 import com.example.autodroid.core.demo.DemoScenario
 import com.example.autodroid.core.demo.DemoScenarioStore
-import com.example.autodroid.data.repository.FakeRadioRepository
+import com.example.autodroid.core.media.NowPlayingStore
+import com.example.autodroid.data.repository.RadioStationCatalog
+import com.example.autodroid.data.repository.StreamingRadioRepository
 import com.example.autodroid.domain.model.VehicleState
 import com.example.autodroid.domain.usecase.GetRadioStationsUseCase
 import com.example.autodroid.domain.usecase.LimitBrowsingWhileDrivingUseCase
@@ -15,6 +17,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import java.io.IOException
+import com.example.autodroid.domain.model.RadioStation
+import com.example.autodroid.domain.repository.RadioRepository
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,13 +33,15 @@ class RadioViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val scenarioStore = DemoScenarioStore()
+    private val nowPlayingStore = NowPlayingStore()
     private val telemetry = TestTelemetryRepository()
 
     private fun TestScope.createViewModel(): RadioViewModel {
         val viewModel = RadioViewModel(
-            getRadioStations = GetRadioStationsUseCase(FakeRadioRepository(scenarioStore)),
+            getRadioStations = GetRadioStationsUseCase(SlowRepository(StreamingRadioRepository(scenarioStore))),
             limitBrowsingWhileDriving = LimitBrowsingWhileDrivingUseCase(),
-            demoScenarioStore = scenarioStore,
+            demoScenarioSource = scenarioStore,
+            nowPlayingStore = nowPlayingStore,
             drivingStateManager = DrivingStateManager(telemetry, backgroundScope)
         )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -52,8 +61,8 @@ class RadioViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value as RadioUiState.Success
-        assertEquals(FakeRadioRepository.STATIONS.size, state.stations.size)
-        assertEquals(FakeRadioRepository.STATIONS.map { it.name }.sorted(), state.stations.map { it.name })
+        assertEquals(RadioStationCatalog.STATIONS.size, state.stations.size)
+        assertEquals(RadioStationCatalog.STATIONS.map { it.name }.sorted(), state.stations.map { it.name })
         assertEquals(0, state.hiddenCount)
     }
 
@@ -94,4 +103,42 @@ class RadioViewModelTest {
 
         assertTrue(viewModel.uiState.value is RadioUiState.Success)
     }
+
+    @Test
+    fun `error state shows a user facing message not the raw exception`() = runTest(mainDispatcherRule.dispatcher) {
+        scenarioStore.select(DemoScenario.ERROR)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val message = (viewModel.uiState.value as RadioUiState.Error).message
+        assertEquals(IOException("x").toRadioUserMessage(), message)
+        assertFalse(message.contains("station directory"))
+    }
+
+    @Test
+    fun `unexpected exception maps to generic message`() {
+        val message = IllegalStateException("java.lang.NullPointerException at Foo.kt:12").toRadioUserMessage()
+
+        assertFalse(message.contains("NullPointerException"))
+        assertTrue(message.isNotBlank())
+    }
+
+    @Test
+    fun `loaded stations are pushed into the now playing store`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(RadioStationCatalog.STATIONS.sortedBy { it.name }, nowPlayingStore.stations.value)
+        assertEquals(nowPlayingStore.stations.value.first(), nowPlayingStore.station.value)
+    }
+}
+
+/** Adds the latency a real directory lookup would have so Loading is observable. */
+private class SlowRepository(private val delegate: RadioRepository) : RadioRepository {
+    override suspend fun getStations(): Result<List<RadioStation>> {
+        delay(800)
+        return delegate.getStations()
+    }
+
+    override suspend fun getStation(id: String): Result<RadioStation?> = delegate.getStation(id)
 }
