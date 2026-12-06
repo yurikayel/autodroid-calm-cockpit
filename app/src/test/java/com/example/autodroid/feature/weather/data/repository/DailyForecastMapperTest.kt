@@ -1,11 +1,13 @@
 package com.example.autodroid.feature.weather.data.repository
 
+import com.example.autodroid.feature.weather.data.remote.dto.DailyForecastDto
 import com.example.autodroid.feature.weather.data.repository.DailyForecastMapper.MISSING_SECONDARY_VALUE
 import com.example.autodroid.feature.weather.domain.model.AppError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import kotlinx.serialization.json.Json
 
 class DailyForecastMapperTest {
 
@@ -86,5 +88,26 @@ class DailyForecastMapperTest {
         val days = map(time = listOf("2026-12-06", " ", "2026-12-08"))
 
         assertEquals(listOf("2026-12-06"), days.map { it.date })
+    }
+
+    @Test
+    fun `nullable Open-Meteo JSON decodes and maps date-aligned`() {
+        val json = """
+            {"time":["2026-12-06","2026-12-07","2026-12-08"],
+             "weathercode":[61,3,null],
+             "temperature_2m_max":[18.0,17.0,16.0],
+             "temperature_2m_min":[11.0,10.0,9.0],
+             "precipitation_sum":[null,1.0,0.5],
+             "snowfall_sum":[null,null,null],
+             "windspeed_10m_max":[30.0,null,10.0]}
+        """.trimIndent()
+        val dto = Json { ignoreUnknownKeys = true }.decodeFromString(DailyForecastDto.serializer(), json)
+
+        val days = DailyForecastMapper.map(dto, waveByDate = null)
+
+        assertEquals(listOf("2026-12-06", "2026-12-07"), days.map { it.date })
+        assertEquals(listOf(61, 3), days.map { it.weatherCode })
+        assertEquals(MISSING_SECONDARY_VALUE, days[0].precipitationSum, 0.0)
+        assertEquals(MISSING_SECONDARY_VALUE, days[1].maxWindSpeed, 0.0)
     }
 }

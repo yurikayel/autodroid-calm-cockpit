@@ -32,7 +32,7 @@ class WeatherGeocodingCollaboratorTest {
         nominatimApi = mockk()
         geocodingApi = mockk()
         coEvery { geocodingApi.searchCity(any(), any(), any(), any()) } returns GeocodingResponse(results = null)
-        coEvery { nominatimApi.reverseGeocode(any(), any(), any(), any(), any(), any()) } answers {
+        coEvery { nominatimApi.reverseGeocode(any(), any(), any(), any(), any()) } answers {
             nominatim(placeId = 77L, lat = firstArg(), lon = secondArg())
         }
         val history = WeatherHistoryCollaborator(FakeWeatherDao(), DirectTransactionRunner, Clock.systemUTC())
@@ -46,7 +46,7 @@ class WeatherGeocodingCollaboratorTest {
 
         assertTrue(first is Result.Success)
         assertEquals((first as Result.Success).data, (second as Result.Success).data)
-        coVerify(exactly = 1) { nominatimApi.reverseGeocode(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { nominatimApi.reverseGeocode(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -54,12 +54,12 @@ class WeatherGeocodingCollaboratorTest {
         collaborator.reverseGeocode(38.72, -9.14)
         collaborator.reverseGeocode(41.15, -8.63)
 
-        coVerify(exactly = 2) { nominatimApi.reverseGeocode(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 2) { nominatimApi.reverseGeocode(any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun `failures are not cached`() = runTest {
-        coEvery { nominatimApi.reverseGeocode(any(), any(), any(), any(), any(), any()) } throws IOException("down") andThen
+        coEvery { nominatimApi.reverseGeocode(any(), any(), any(), any(), any()) } throws IOException("down") andThen
             nominatim(placeId = 77L, lat = 38.72, lon = -9.14)
 
         val failed = collaborator.reverseGeocode(38.72, -9.14)
