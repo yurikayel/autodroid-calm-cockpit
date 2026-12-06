@@ -68,10 +68,12 @@ class SurfScorer @Inject constructor() : ActivityScorer {
     /** Rewards rideable waves, light wind, and warm air. */
     override fun score(context: ActivityContext): RankedActivity {
         val day = context.day
-        val wave = day.waveHeightMax ?: 0.0
+        // Unknown wave height (marine data missing) is neutral: no bonus and no flat-sea penalty.
+        val wave = day.waveHeightMax
         var score = SURF_BASE_SCORE
 
         when {
+            wave == null -> Unit
             wave < SURF_WAVE_MIN_RIDEABLE -> score -= 25
             wave <= SURF_WAVE_IDEAL_MAX -> score += 35
             else -> score -= 15
@@ -88,7 +90,7 @@ class SurfScorer @Inject constructor() : ActivityScorer {
             activity = activityType,
             score = score.coerceIn(0, 100),
             reasonKey = ReasonKey.SURF_IDEAL,
-            reasonArgs = listOf((wave * 100).roundToInt(), day.maxWindSpeed.roundToInt())
+            reasonArgs = listOf(((wave ?: 0.0) * 100).roundToInt(), day.maxWindSpeed.roundToInt())
         )
     }
 }
@@ -115,7 +117,7 @@ class SkiScorer @Inject constructor() : ActivityScorer {
         if (day.snowfallSum >= SKI_SNOW_IDEAL_MIN) score += 50
         else if (day.snowfallSum > 0.0) score += 25
 
-        if (day.avgTemp < SKI_TEMP_FREEZING_MAX) score += 30
+        if (day.avgTemp <= SKI_TEMP_FREEZING_MAX) score += 30
         if (day.avgTemp > SKI_TEMP_MELTING_MIN) score -= 40
 
         return RankedActivity(
