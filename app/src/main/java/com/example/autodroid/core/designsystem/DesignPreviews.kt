@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.autodroid.core.voice.VoiceState
-import com.example.autodroid.data.repository.FakeRadioRepository
+import com.example.autodroid.data.repository.RadioStationCatalog
 import com.example.autodroid.domain.model.VehicleState
 import com.example.autodroid.feature.dashboard.DriveScreen
 import com.example.autodroid.feature.dashboard.DrivingStatusPill
@@ -78,7 +78,7 @@ private fun PreviewSummitPhoneDrive() {
             isDriving = false,
             voiceState = VoiceState.IDLE,
             transcript = "",
-            nowPlaying = FakeRadioRepository.STATIONS.first(),
+            nowPlaying = RadioStationCatalog.STATIONS.first(),
             onVoiceCommand = {},
             onVoiceCommandLong = {},
             onPreviousStation = {},
@@ -96,7 +96,7 @@ private fun PreviewSummitPhoneDriving() {
             isDriving = true,
             voiceState = VoiceState.IDLE,
             transcript = "",
-            nowPlaying = FakeRadioRepository.STATIONS.first(),
+            nowPlaying = RadioStationCatalog.STATIONS.first(),
             onVoiceCommand = {},
             onVoiceCommandLong = {},
             onPreviousStation = {},

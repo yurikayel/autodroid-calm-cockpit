@@ -11,7 +11,7 @@ class LimitBrowsingWhileDrivingUseCaseTest {
     private val limit = LimitBrowsingWhileDrivingUseCase()
     private val max = LimitBrowsingWhileDrivingUseCase.MAX_ITEMS_WHILE_DRIVING
 
-    private fun stations(count: Int) = List(count) { RadioStation("$it", "Station $it", "9$it.0 MHz", "Pop") }
+    private fun stations(count: Int) = List(count) { RadioStation("$it", "Station $it", "9$it.0 MHz", "Pop", "https://example.com/$it") }
 
     @Test
     fun `parked keeps the full list`() {

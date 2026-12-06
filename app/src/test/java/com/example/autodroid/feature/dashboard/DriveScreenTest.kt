@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import com.example.autodroid.core.designsystem.AutoDroidTheme
 import com.example.autodroid.core.designsystem.Brand
 import com.example.autodroid.core.voice.VoiceState
-import com.example.autodroid.data.repository.FakeRadioRepository
+import com.example.autodroid.data.repository.RadioStationCatalog
 import com.example.autodroid.domain.model.VehicleState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,7 +35,7 @@ class DriveScreenTest {
                     isDriving = true,
                     voiceState = VoiceState.IDLE,
                     transcript = "",
-                    nowPlaying = FakeRadioRepository.STATIONS.first(),
+                    nowPlaying = RadioStationCatalog.STATIONS.first(),
                     onVoiceCommand = {},
                     onVoiceCommandLong = {},
                     onPreviousStation = {},
@@ -58,7 +58,7 @@ class DriveScreenTest {
                     isDriving = false,
                     voiceState = VoiceState.IDLE,
                     transcript = "",
-                    nowPlaying = FakeRadioRepository.STATIONS.first(),
+                    nowPlaying = RadioStationCatalog.STATIONS.first(),
                     onVoiceCommand = {},
                     onVoiceCommandLong = {},
                     onPreviousStation = {},
@@ -81,7 +81,7 @@ class DriveScreenTest {
                     isDriving = true,
                     voiceState = VoiceState.IDLE,
                     transcript = "",
-                    nowPlaying = FakeRadioRepository.STATIONS.first(),
+                    nowPlaying = RadioStationCatalog.STATIONS.first(),
                     onVoiceCommand = {},
                     onVoiceCommandLong = {},
                     onPreviousStation = {},
