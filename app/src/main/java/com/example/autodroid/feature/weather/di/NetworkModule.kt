@@ -1,10 +1,12 @@
 package com.example.autodroid.feature.weather.di
 
 import com.example.autodroid.BuildConfig
-import com.example.autodroid.core.network.AUTO_DROID_USER_AGENT
+import com.example.autodroid.core.network.RetrofitFactory
+import com.example.autodroid.core.network.UserAgentInterceptor
 import com.example.autodroid.feature.weather.data.remote.ForecastApi
 import com.example.autodroid.feature.weather.data.remote.GeocodingApi
 import com.example.autodroid.feature.weather.data.remote.HostConcurrencyLimiter
+import com.example.autodroid.feature.weather.data.remote.HostRequestSpacer
 import com.example.autodroid.feature.weather.data.remote.MarineApi
 import com.example.autodroid.feature.weather.data.remote.NominatimApi
 import com.example.autodroid.feature.weather.data.remote.RateLimitRetryInterceptor
@@ -14,13 +16,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
-import javax.inject.Named
 import javax.inject.Singleton
 
 /**
@@ -29,7 +27,6 @@ import javax.inject.Singleton
  */
 @Module
 @InstallIn(SingletonComponent::class)
-@Suppress("TooManyFunctions")
 object NetworkModule {
 
     /** Lenient JSON for Open-Meteo / Wikipedia / Nominatim payloads. */
@@ -40,7 +37,10 @@ object NetworkModule {
         coerceInputValues = true
     }
 
-    /** Shared OkHttp client with identifying User-Agent, Open-Meteo and Nominatim in-flight caps, 429 retries, and debug body logs. */
+    /**
+     * Shared OkHttp client: identifying User-Agent, Open-Meteo and Nominatim gates (Nominatim also
+     * spaced 1 s apart), 429/5xx/IO retries, a whole-call timeout, and debug-only body logs.
+     */
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
@@ -55,20 +55,13 @@ object NetworkModule {
         return builder.build()
     }
 
-    /** Timeouts, User-Agent, host gates, and 429 retry — shared by debug and release. */
+    /** Timeouts, User-Agent, host gates, and retry — shared by debug and release. */
     private fun sharedOkHttpBuilder(): OkHttpClient.Builder =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
-            .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header(
-                        "User-Agent",
-                        AUTO_DROID_USER_AGENT
-                    )
-                    .build()
-                chain.proceed(request)
-            }
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .addInterceptor(UserAgentInterceptor())
             .addInterceptor(
                 HostConcurrencyLimiter(
                     HostConcurrencyLimiter.OPEN_METEO_MAX_IN_FLIGHT,
@@ -82,100 +75,50 @@ object NetworkModule {
                 )
             )
             .addInterceptor(RateLimitRetryInterceptor())
+            // Inside the retry loop so retried attempts are spaced too.
+            .addInterceptor(
+                HostRequestSpacer(
+                    HostConcurrencyLimiter.NOMINATIM_HOST_SUFFIX,
+                    HostRequestSpacer.NOMINATIM_MIN_INTERVAL_MS
+                )
+            )
 
-    /** Retrofit for Open-Meteo geocoding. */
+    /** Upper bound for one logical call including retries and gate waits. */
+    private const val CALL_TIMEOUT_SECONDS = 45L
+
+    /** One factory for every Retrofit instance so all APIs share client, JSON and base-URL handling. */
     @Provides
     @Singleton
-    @Named("GeocodingRetrofit")
-    fun provideGeocodingRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(GeocodingApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-    }
-
-    /** Retrofit for Open-Meteo weather. */
-    @Provides
-    @Singleton
-    @Named("ForecastRetrofit")
-    fun provideForecastRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(ForecastApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-    }
-
-    /** Retrofit for Open-Meteo marine (waves). */
-    @Provides
-    @Singleton
-    @Named("MarineRetrofit")
-    fun provideMarineRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(MarineApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-    }
-
-    /** Retrofit for Wikipedia pageimages. */
-    @Provides
-    @Singleton
-    @Named("WikipediaRetrofit")
-    fun provideWikipediaRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(WikipediaApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-    }
+    fun provideRetrofitFactory(okHttpClient: OkHttpClient, json: Json): RetrofitFactory =
+        RetrofitFactory(okHttpClient, json)
 
     /** Typed geocoding API. */
     @Provides
     @Singleton
-    fun provideGeocodingApi(@Named("GeocodingRetrofit") retrofit: Retrofit): GeocodingApi {
-        return retrofit.create(GeocodingApi::class.java)
-    }
+    fun provideGeocodingApi(factory: RetrofitFactory): GeocodingApi =
+        factory.create(GeocodingApi.BASE_URL).create(GeocodingApi::class.java)
 
     /** Typed Wikipedia API. */
     @Provides
     @Singleton
-    fun provideWikipediaApi(@Named("WikipediaRetrofit") retrofit: Retrofit): WikipediaApi {
-        return retrofit.create(WikipediaApi::class.java)
-    }
+    fun provideWikipediaApi(factory: RetrofitFactory): WikipediaApi =
+        factory.create(WikipediaApi.BASE_URL).create(WikipediaApi::class.java)
 
     /** Typed forecast API. */
     @Provides
     @Singleton
-    fun provideForecastApi(@Named("ForecastRetrofit") retrofit: Retrofit): ForecastApi {
-        return retrofit.create(ForecastApi::class.java)
-    }
+    fun provideForecastApi(factory: RetrofitFactory): ForecastApi =
+        factory.create(ForecastApi.BASE_URL).create(ForecastApi::class.java)
 
     /** Typed marine API. */
     @Provides
     @Singleton
-    fun provideMarineApi(@Named("MarineRetrofit") retrofit: Retrofit): MarineApi {
-        return retrofit.create(MarineApi::class.java)
-    }
-
-    /** Retrofit for OSM Nominatim reverse geocoding. */
-    @Provides
-    @Singleton
-    @Named("NominatimRetrofit")
-    fun provideNominatimRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(NominatimApi.BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-    }
+    fun provideMarineApi(factory: RetrofitFactory): MarineApi =
+        factory.create(MarineApi.BASE_URL).create(MarineApi::class.java)
 
     /** Typed Nominatim API. */
     @Provides
     @Singleton
-    fun provideNominatimApi(@Named("NominatimRetrofit") retrofit: Retrofit): NominatimApi {
-        return retrofit.create(NominatimApi::class.java)
-    }
+    fun provideNominatimApi(factory: RetrofitFactory): NominatimApi =
+        factory.create(NominatimApi.BASE_URL).create(NominatimApi::class.java)
 }
-
