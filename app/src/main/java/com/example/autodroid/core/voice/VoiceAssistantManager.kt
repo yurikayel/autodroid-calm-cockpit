@@ -1,4 +1,4 @@
-﻿package com.example.autodroid.core.voice
+package com.example.autodroid.core.voice
 
 import android.content.Context
 import android.speech.SpeechRecognizer
@@ -104,6 +104,7 @@ class VoiceAssistantManager internal constructor(
     private var speakResetJob: Job? = null
     private var simulationJob: Job? = null
     private var listenSession = 0
+    private var ttsGeneration = 0 // bumped by release() so a late TTS onInit is ignored
 
     fun startListening(onCommandRecognized: (String) -> Unit) {
         cancelPendingTimers()
@@ -137,11 +138,13 @@ class VoiceAssistantManager internal constructor(
 
             override fun onError(code: Int) {
                 if (session != listenSession) return
+                listenSession++ // a late callback must not overwrite whatever happens next
                 fail(VoiceError.fromRecognizerCode(code))
             }
 
             override fun onResults(matches: List<String>) {
                 if (session != listenSession) return
+                listenSession++
                 val command = matches.firstOrNull { it.isNotBlank() }
                 if (command == null) {
                     fail(VoiceError.NO_MATCH)
@@ -187,7 +190,8 @@ class VoiceAssistantManager internal constructor(
             TtsStatus.NOT_STARTED -> {
                 pendingSpeech = text to id
                 ttsStatus = TtsStatus.INITIALIZING
-                tts.initialize(::onTtsInitialized)
+                val generation = ++ttsGeneration
+                tts.initialize { ok -> if (generation == ttsGeneration) onTtsInitialized(ok) }
             }
             TtsStatus.INITIALIZING -> pendingSpeech = text to id
             TtsStatus.READY -> tts.speak(text, id, ::onUtteranceDone)
@@ -220,6 +224,7 @@ class VoiceAssistantManager internal constructor(
     fun release() {
         cancelPendingTimers()
         listenSession++
+        ttsGeneration++
         recognizer.cancel()
         recognizer.destroy()
         tts.stop()

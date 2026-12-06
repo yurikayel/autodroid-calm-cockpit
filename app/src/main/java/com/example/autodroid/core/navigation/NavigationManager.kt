@@ -108,10 +108,11 @@ class NavigationManager @Inject constructor() {
     fun updateLocation(location: NavCoordinate) {
         val route = _activeRoute.value ?: return
         lastLocation = location
-        while (stepIndex < route.steps.lastIndex &&
-            distanceMeters(location, route.steps[stepIndex].location) <= REACHED_METERS
-        ) {
-            stepIndex++
+        while (stepIndex < route.steps.lastIndex) {
+            val toCurrent = distanceMeters(location, route.steps[stepIndex].location)
+            val toNext = distanceMeters(location, route.steps[stepIndex + 1].location)
+            // Passed it: within the reach radius, or the fix is already closer to the following maneuver.
+            if (toCurrent <= REACHED_METERS || toNext < toCurrent) stepIndex++ else break
         }
         publishManeuver()
     }

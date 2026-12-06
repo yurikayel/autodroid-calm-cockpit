@@ -260,6 +260,41 @@ class VoiceAssistantManagerTest {
     }
 
     @Test
+    fun `late tts init callback after release is ignored`() = runTest {
+        val m = manager()
+        m.speak("hi")
+        val staleInit = tts.initCallback!!
+        m.release()
+        m.speak("again")
+        val freshInit = tts.initCallback!!
+
+        staleInit(true) // from the released generation: must not mark TTS ready or speak
+        assertTrue(tts.spoken.isEmpty())
+        freshInit(true)
+        assertEquals(listOf("again"), tts.spoken.map { it.first })
+    }
+
+    @Test
+    fun `late recognizer error after results does not overwrite later speak`() = runTest {
+        val m = manager()
+        m.startListening {}
+        val cb = recognizer.callback!!
+        cb.onResults(listOf("fuel"))
+        m.speak("Your fuel is fine")
+        cb.onError(SpeechRecognizer.ERROR_CLIENT)
+        assertNull(m.error.value)
+        assertEquals(VoiceState.SPEAKING, m.voiceState.value)
+    }
+
+    @Test
+    fun `permission message names the microphone`() = runTest {
+        recognizer.hasPermission = false
+        val m = manager()
+        m.startListening {}
+        assertTrue(m.transcript.value.contains("Microphone permission", ignoreCase = true))
+    }
+
+    @Test
     fun `simulateListen is explicit and delivers the command`() = runTest {
         val m = manager()
         var recognized: String? = null

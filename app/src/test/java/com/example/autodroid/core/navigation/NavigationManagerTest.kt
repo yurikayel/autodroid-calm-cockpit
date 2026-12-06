@@ -60,6 +60,14 @@ class NavigationManagerTest {
     }
 
     @Test
+    fun `advances when the fix is already past the maneuver and closer to the next one`() {
+        val m = NavigationManager()
+        m.startNavigation(route)
+        m.updateLocation(NavCoordinate(0.016, 0.0)) // overshot turn 1 (0.01), closer to turn 2 (0.02)
+        assertEquals(route.steps[2], m.nextManeuver.value!!.step)
+    }
+
+    @Test
     fun `never advances past the arrive step`() {
         val m = NavigationManager()
         m.startNavigation(route)

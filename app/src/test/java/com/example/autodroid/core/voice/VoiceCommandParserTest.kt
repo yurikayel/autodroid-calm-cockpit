@@ -60,6 +60,15 @@ class VoiceCommandParserTest {
         "navigate" to VoiceAction.UNKNOWN,
         "homework help" to VoiceAction.UNKNOWN,
         "casamento" to VoiceAction.UNKNOWN,
+        "navigate to Home Depot" to VoiceAction.NAVIGATE("Home Depot"),
+        "ir para Casa Branca" to VoiceAction.NAVIGATE("Casa Branca"),
+        "navigate home, please!" to VoiceAction.NAVIGATE_HOME,
+        "quanto tempo para chegar" to VoiceAction.UNKNOWN,
+        "quanto tempo de viagem" to VoiceAction.UNKNOWN,
+        "quanto tempo em viagem" to VoiceAction.UNKNOWN,
+        "go to Santos" to VoiceAction.NAVIGATE("Santos"),
+        "vamos para Santos" to VoiceAction.NAVIGATE("Santos"),
+        "NAVEGAR ATÉ CAMPINAS" to VoiceAction.NAVIGATE("CAMPINAS"),
     )
 
     @Test

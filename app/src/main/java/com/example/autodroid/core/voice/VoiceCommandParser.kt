@@ -23,7 +23,7 @@ sealed class VoiceAction {
  */
 object VoiceCommandParser {
 
-    private val OPTS = setOf(RegexOption.IGNORE_CASE)
+    private val OPTS = setOf(RegexOption.IGNORE_CASE) // Kotlin/JVM adds UNICODE_CASE, so "ATÉ" matches "até"
 
     private val ALONG_ROUTE = Regex(
         """\b(?:weather\s+(?:on\s+the\s+way|on\s+(?:the|my)\s+route|along\s+(?:the|my)\s+(?:route|way))|""" +
@@ -33,20 +33,22 @@ object VoiceCommandParser {
 
     private val NAVIGATE_HOME = Regex(
         """\b(?:navigate|navigation|go|drive|take\s+me|navegar|navegue|ir|vamos|me\s+leve|me\s+leva|levar\s+me)""" +
-            """\s+(?:(?:to|para|pra|a|ate)\s+)?(?:(?:my|minha)\s+)?(?:home|casa)\b""",
+            """\s+(?:(?:to|para|pra|a|ate)\s+)?(?:(?:my|minha)\s+)?(?:home|casa)""" +
+            """(?:\s+(?:please|por\s+favor|pfv))?$""",
         OPTS
     )
 
     // Applied to the accent-preserving text; "ate" also accepts "até".
     private val NAVIGATE_TO = Regex(
-        """\b(?:navigate|navigation|drive|take\s+me|navegar|navegue|ir|me\s+leve|me\s+leva|levar\s+me)""" +
+        """\b(?:navigate|navigation|go|drive|take\s+me|navegar|navegue|ir|vamos|me\s+leve|me\s+leva|levar\s+me)""" +
             """\s+(?:to|para|pra|at[eé])\s+(.+)""",
         OPTS
     )
 
     private val WEATHER_IN_EN = Regex("""\bweather\s+(?:in|for|at)\s+(.+)""", OPTS)
     private val WEATHER_EM_PT = Regex(
-        """\b(?:previs[ãa]o(?:\s+do\s+tempo)?|tempo|clima)\s+(?:em|de|para)\s+(.+)""",
+        // "tempo" only takes "em": "quanto tempo para chegar" / "tempo de viagem" are not weather.
+        """\b(?:previs[ãa]o(?:\s+do\s+tempo)?\s+(?:em|de|para)|(?<!quanto\s)tempo\s+em|clima\s+(?:em|de|para))\s+(.+)""",
         OPTS
     )
 
