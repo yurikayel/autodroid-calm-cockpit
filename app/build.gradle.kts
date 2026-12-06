@@ -21,8 +21,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // CarPropertyManager (CarTelemetryRepository). Compile-only: the head unit provides android.car.
+    useLibrary("android.car")
+
+    // Real vehicle telemetry (CarPropertyManager) vs the simulated drive cycle.
+    // Override with -Pautodroid.carTelemetry=true|false; default: fake in debug, real in release.
+    val carTelemetryOverride = providers.gradleProperty("autodroid.carTelemetry").orNull?.toBooleanStrict()
+
     buildTypes {
+        debug {
+            buildConfigField("boolean", "USE_CAR_TELEMETRY", (carTelemetryOverride ?: false).toString())
+        }
         release {
+            buildConfigField("boolean", "USE_CAR_TELEMETRY", (carTelemetryOverride ?: true).toString())
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

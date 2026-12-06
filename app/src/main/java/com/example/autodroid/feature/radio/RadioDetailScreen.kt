@@ -1,5 +1,6 @@
 package com.example.autodroid.feature.radio
 
+import com.example.autodroid.core.permissions.rememberNotificationPermissionGate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,13 +51,24 @@ fun RadioDetailRoute(
     )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Asks for POST_NOTIFICATIONS before the first playback (Media3 notification); never blocks it.
+    val beforePlayback = rememberNotificationPermissionGate()
     RadioDetailScreen(
         uiState = uiState,
         onRetry = viewModel::load,
         onBack = onBack,
-        onPlayPause = viewModel::onPlayPause,
-        onNext = viewModel::onNext,
-        onPrevious = viewModel::onPrevious
+        onPlayPause = {
+            beforePlayback()
+            viewModel.onPlayPause()
+        },
+        onNext = {
+            beforePlayback()
+            viewModel.onNext()
+        },
+        onPrevious = {
+            beforePlayback()
+            viewModel.onPrevious()
+        }
     )
 }
 

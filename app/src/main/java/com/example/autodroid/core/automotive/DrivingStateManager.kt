@@ -21,7 +21,8 @@ class DrivingStateManager @Inject constructor(
     @ApplicationScope scope: CoroutineScope
 ) {
     val isDriving: StateFlow<Boolean> = telemetryRepository.vehicleState
-        .map { it.speedKmh > DRIVING_SPEED_THRESHOLD_KMH }
+        // Unknown speed counts as parked, as the old 0 default did; on a head unit CarUxRestrictions decide.
+        .map { (it.speedKmh ?: 0f) > DRIVING_SPEED_THRESHOLD_KMH }
         .distinctUntilChanged()
         .stateIn(scope, SharingStarted.Eagerly, false)
 
