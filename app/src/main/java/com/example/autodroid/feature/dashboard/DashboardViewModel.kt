@@ -66,6 +66,7 @@ class DashboardViewModel @Inject constructor(
         val reply = when (action) {
             VoiceAction.FUEL -> "Your fuel level is at ${vehicleState.value.fuelLevelPercent.toInt()} percent."
             VoiceAction.NAVIGATE_HOME -> "Navigating home."
+            is VoiceAction.NAVIGATE -> "Navigating to ${action.destination} is not available yet."
             VoiceAction.WEATHER_ALONG_ROUTE -> {
                 startRouteWeather()
                 null // TTS handled inside the coroutine to avoid double-speak

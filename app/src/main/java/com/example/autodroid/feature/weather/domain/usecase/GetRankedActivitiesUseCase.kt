@@ -32,7 +32,7 @@ class GetRankedActivitiesUseCase @Inject constructor(
         return scorers
             .filter { it.isApplicable(context) }
             .map { it.score(context) }
-            .sortedByDescending { it.score }
+            .sortedWith(compareByDescending<RankedActivity> { it.score }.thenBy { it.activity.ordinal })
     }
 }
 
