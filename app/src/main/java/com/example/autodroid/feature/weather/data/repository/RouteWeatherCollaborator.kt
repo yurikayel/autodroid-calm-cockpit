@@ -2,20 +2,30 @@ package com.example.autodroid.feature.weather.data.repository
 
 import com.example.autodroid.core.navigation.NavCoordinate
 import com.example.autodroid.core.navigation.Route
+import com.example.autodroid.feature.weather.domain.model.AppError
 import com.example.autodroid.feature.weather.domain.model.AppResult
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.Result
 import com.example.autodroid.feature.weather.domain.model.RouteWeatherForecast
 import com.example.autodroid.feature.weather.domain.model.RouteWeatherPoint
 import com.example.autodroid.feature.weather.domain.model.WeatherForecast
+import com.example.autodroid.feature.weather.domain.util.CrashReporter
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
+/**
+ * Builds origin/destination weather for a navigation route.
+ *
+ * The domain contract ([com.example.autodroid.feature.weather.domain.repository.WeatherRepository.getRouteWeather])
+ * is `Flow<RouteWeatherForecast?>`, so a failure can only surface as `null`. The cause is
+ * therefore reported through [CrashReporter] instead of being silently dropped.
+ */
 class RouteWeatherCollaborator @Inject constructor(
-    private val forecastCollaborator: WeatherForecastCollaborator
+    private val forecastCollaborator: WeatherForecastCollaborator,
+    private val crashReporter: CrashReporter
 ) {
     fun getRouteWeather(route: Route): Flow<RouteWeatherForecast?> = flow {
         emit(null)
@@ -48,9 +58,12 @@ class RouteWeatherCollaborator @Inject constructor(
         originLoc: Location, destLoc: Location,
         originResult: AppResult<WeatherForecast>, destResult: AppResult<WeatherForecast>
     ): RouteWeatherForecast? {
-        if (originResult !is Result.Success || destResult !is Result.Success) return null
-        val originDay = originResult.data.dailyForecasts.firstOrNull() ?: return null
-        val destDay = destResult.data.dailyForecasts.firstOrNull() ?: return null
+        if (originResult is Result.Error) return reportFailure("origin", originResult.error)
+        if (destResult is Result.Error) return reportFailure("destination", destResult.error)
+        val originDay = (originResult as Result.Success).data.dailyForecasts.firstOrNull()
+            ?: return reportFailure("origin", AppError.ApiError.NotFound)
+        val destDay = (destResult as Result.Success).data.dailyForecasts.firstOrNull()
+            ?: return reportFailure("destination", AppError.ApiError.NotFound)
 
         return RouteWeatherForecast(
             origin = originLoc,
@@ -62,9 +75,20 @@ class RouteWeatherCollaborator @Inject constructor(
         )
     }
 
+    private fun reportFailure(endpoint: String, error: AppError): RouteWeatherForecast? {
+        crashReporter.recordException(
+            RouteWeatherException(endpoint, error),
+            "Route weather unavailable for $endpoint"
+        )
+        return null
+    }
+
     companion object {
         const val ROUTE_ORIGIN_ID = -9001L
         const val ROUTE_DEST_ID = -9002L
     }
 }
 
+/** Carries the [AppError] behind a route-weather `null` into crash/log reporting. */
+internal class RouteWeatherException(endpoint: String, val error: AppError) :
+    RuntimeException("Route $endpoint forecast failed: $error")

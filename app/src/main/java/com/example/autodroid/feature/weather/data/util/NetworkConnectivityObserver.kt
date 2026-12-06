@@ -10,12 +10,16 @@ import com.example.autodroid.feature.weather.domain.util.ConnectivityStatus
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 /**
  * Android-specific implementation of [ConnectivityObserver] using [ConnectivityManager].
  * Emits continuous network state changes via Kotlin Flow.
+ *
+ * Callbacks use non-suspending `trySend` (conflated buffer): launching a coroutine per
+ * callback could reorder Available/Lost and leak work after the flow is closed; with
+ * conflation the collector always sees the latest state.
  */
 class NetworkConnectivityObserver(
     private val context: Context
@@ -31,35 +35,35 @@ class NetworkConnectivityObserver(
                 /** Network is usable; treat as [ConnectivityStatus.Available]. */
                 override fun onAvailable(network: Network) {
                     super.onAvailable(network)
-                    launch { send(ConnectivityStatus.Available) }
+                    trySend(ConnectivityStatus.Available)
                 }
 
                 /** The network is about to drop; emit [ConnectivityStatus.Losing]. */
                 override fun onLosing(network: Network, maxMsToLive: Int) {
                     super.onLosing(network, maxMsToLive)
-                    launch { send(ConnectivityStatus.Losing) }
+                    trySend(ConnectivityStatus.Losing)
                 }
 
                 /** The tracked network is gone; emit [ConnectivityStatus.Lost]. */
                 override fun onLost(network: Network) {
                     super.onLost(network)
-                    launch { send(ConnectivityStatus.Lost) }
+                    trySend(ConnectivityStatus.Lost)
                 }
 
                 /** No network satisfied the request; emit [ConnectivityStatus.Unavailable]. */
                 override fun onUnavailable() {
                     super.onUnavailable()
-                    launch { send(ConnectivityStatus.Unavailable) }
+                    trySend(ConnectivityStatus.Unavailable)
                 }
             }
-            
+
             // Check initial state
             val activeNetwork = connectivityManager.activeNetwork
             val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
             if (activeNetwork == null || capabilities == null) {
-                launch { send(ConnectivityStatus.Unavailable) }
+                trySend(ConnectivityStatus.Unavailable)
             } else {
-                launch { send(ConnectivityStatus.Available) }
+                trySend(ConnectivityStatus.Available)
             }
 
             val request = NetworkRequest.Builder()
@@ -71,7 +75,7 @@ class NetworkConnectivityObserver(
             awaitClose {
                 connectivityManager.unregisterNetworkCallback(callback)
             }
-        }.distinctUntilChanged()
+        }.conflate().distinctUntilChanged()
     }
 }
 
