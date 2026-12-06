@@ -5,6 +5,7 @@ import com.example.autodroid.core.automotive.DrivingStateManager
 import com.example.autodroid.core.automotive.SettingsManager
 import com.example.autodroid.core.demo.DemoNavigationDestination
 import com.example.autodroid.core.media.NowPlayingStore
+import com.example.autodroid.core.media.RadioPlayer
 import com.example.autodroid.core.navigation.NavCoordinate
 import com.example.autodroid.core.navigation.NavigationManager
 import com.example.autodroid.core.navigation.Route
@@ -38,6 +39,7 @@ class DashboardViewModelTest {
     private val settingsManager = SettingsManager()
     private val voiceAssistantManager: VoiceAssistantManager = mockk(relaxed = true)
     private val nowPlayingStore = NowPlayingStore()
+    private val radioPlayer: RadioPlayer = mockk(relaxed = true)
     private val navigationManager: NavigationManager = mockk(relaxed = true)
     private val navigationRepository: NavigationRepository = mockk()
     private val deviceLocationProvider: DeviceLocationProvider = mockk(relaxed = true)
@@ -48,6 +50,7 @@ class DashboardViewModelTest {
         settingsManager = settingsManager,
         voiceAssistantManager = voiceAssistantManager,
         nowPlayingStore = nowPlayingStore,
+        radioPlayer = radioPlayer,
         navigationManager = navigationManager,
         navigationRepository = navigationRepository,
         deviceLocationProvider = deviceLocationProvider
@@ -162,5 +165,16 @@ class DashboardViewModelTest {
 
         repeat(Brand.entries.size - 1) { viewModel.cycleBrand() }
         assertEquals(Brand.NORTHWIND, settingsManager.currentBrand.value)
+    }
+
+    @Test
+    fun `next and previous station go through the player`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.nextStation()
+        viewModel.previousStation()
+
+        verify(exactly = 1) { radioPlayer.next() }
+        verify(exactly = 1) { radioPlayer.previous() }
     }
 }

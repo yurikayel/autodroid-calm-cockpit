@@ -49,7 +49,7 @@ class MediaControllerRadioPlayerTest {
     }
 
     private fun TestScopeHolder.create() = MediaControllerRadioPlayer(
-        connector = { player },
+        connector = { _ -> player },
         store = store,
         scope = scope,
         playerDispatcher = mainDispatcherRule.dispatcher
@@ -115,7 +115,7 @@ class MediaControllerRadioPlayerTest {
     @Test
     fun `connection failure becomes an error state`() = runTest(mainDispatcherRule.dispatcher) {
         val radio = MediaControllerRadioPlayer(
-            connector = { throw IllegalStateException("service unavailable") },
+            connector = { _ -> throw IllegalStateException("service unavailable") },
             store = store,
             scope = backgroundScope,
             playerDispatcher = mainDispatcherRule.dispatcher
@@ -172,5 +172,73 @@ class MediaControllerRadioPlayerTest {
         )
 
         assertEquals("2", store.station.value.id)
+    }
+
+    @Test
+    fun `stations are loaded at startup without any user action`() = runTest(mainDispatcherRule.dispatcher) {
+        val fresh = NowPlayingStore()
+        MediaControllerRadioPlayer(
+            connector = { _ -> player },
+            store = fresh,
+            scope = backgroundScope,
+            playerDispatcher = mainDispatcherRule.dispatcher,
+            loadStations = { testStations }
+        )
+        advanceUntilIdle()
+
+        assertEquals(testStations.first(), fresh.station.value)
+    }
+
+    @Test
+    fun `connecting picks up the station the session is already on`() = runTest(mainDispatcherRule.dispatcher) {
+        every { player.currentMediaItem } returns testStations[2].toMediaItem()
+        val radio = radio()
+        radio.pause()
+        advanceUntilIdle()
+
+        assertEquals("2", store.station.value.id)
+    }
+
+    @Test
+    fun `disconnect resets state and the next command reconnects`() = runTest(mainDispatcherRule.dispatcher) {
+        var onDisconnected: () -> Unit = {}
+        var connects = 0
+        val radio = MediaControllerRadioPlayer(
+            connector = { callback -> connects++; onDisconnected = callback; player },
+            store = store,
+            scope = backgroundScope,
+            playerDispatcher = mainDispatcherRule.dispatcher
+        )
+        radio.play(testStations[0])
+        advanceUntilIdle()
+        fakeState = Player.STATE_READY; fakePlaying = true
+        listener.captured.onIsPlayingChanged(true)
+        assertEquals(PlaybackState.Playing, store.playbackState.value)
+
+        onDisconnected()
+        assertEquals(PlaybackState.Idle, store.playbackState.value)
+
+        radio.play(testStations[1])
+        advanceUntilIdle()
+        assertEquals(2, connects)
+    }
+
+    @Test
+    fun `controller supplied uris are ignored when resolving media items`() {
+        val hostile = androidx.media3.common.MediaItem.Builder()
+            .setMediaId("1")
+            .setUri("file:///data/data/com.example.autodroid/databases/secret.db")
+            .setRequestMetadata(
+                androidx.media3.common.MediaItem.RequestMetadata.Builder()
+                    .setMediaUri(android.net.Uri.parse("content://evil/steal")).build()
+            )
+            .build()
+        val unknown = androidx.media3.common.MediaItem.Builder().setMediaId("nope").setUri("https://evil.example/x").build()
+
+        val resolved = resolveMediaItems(listOf(hostile, unknown), testStations)
+
+        assertEquals(1, resolved.size)
+        assertEquals("1", resolved.single().mediaId)
+        assertEquals(testStations[1].streamUrl, resolved.single().localConfiguration?.uri.toString())
     }
 }

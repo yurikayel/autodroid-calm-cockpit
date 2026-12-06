@@ -1,8 +1,10 @@
 package com.example.autodroid.core.media
 
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import com.example.autodroid.domain.model.RadioStation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
@@ -14,21 +16,26 @@ import kotlinx.coroutines.withContext
 
 /** Supplies the (remote) [Player], normally a `MediaController` bound to [RadioPlaybackService]. */
 fun interface PlayerConnector {
-    suspend fun connect(): Player
+    /** [onDisconnected] is invoked (on the player thread) when the session goes away. */
+    suspend fun connect(onDisconnected: () -> Unit): Player
 }
 
 /**
  * [RadioPlayer] that drives a [Player] obtained from [connector] and mirrors the player's real
  * state (buffering/playing/paused/error and the current item) into [NowPlayingStore].
  *
- * All player access happens on [playerDispatcher] (the main thread in the app) because
- * `MediaController` requires it.
+ * Player access and all mutable state ([player], [lastError]) are confined to [playerDispatcher]
+ * (the main thread in the app), which `MediaController` requires anyway.
+ *
+ * [loadStations] runs once at construction so the store has a station list (and a selected
+ * station) at app start, before the user opens the radio screen.
  */
 class MediaControllerRadioPlayer(
     private val connector: PlayerConnector,
     private val store: NowPlayingStore,
     private val scope: CoroutineScope,
-    private val playerDispatcher: CoroutineDispatcher
+    private val playerDispatcher: CoroutineDispatcher,
+    loadStations: suspend () -> List<RadioStation> = { emptyList() }
 ) : RadioPlayer {
 
     private val connectLock = Mutex()
@@ -37,6 +44,10 @@ class MediaControllerRadioPlayer(
 
     init {
         store.playRequests.onEach { play(it) }.launchIn(scope)
+        scope.launch {
+            val stations = loadStations()
+            if (stations.isNotEmpty() && store.stations.value.isEmpty()) store.setStations(stations)
+        }
     }
 
     override fun play(station: RadioStation) {
@@ -89,25 +100,37 @@ class MediaControllerRadioPlayer(
 
     private fun launchOnPlayer(block: suspend (Player) -> Unit) {
         scope.launch {
-            val connected = try {
-                withContext(playerDispatcher) { ensureConnected() }
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                lastError = PlaybackState.Error(PlaybackError.UNAVAILABLE)
-                store.updatePlaybackState(lastError!!)
-                return@launch
+            withContext(playerDispatcher) {
+                val connected = try {
+                    ensureConnected()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    val error = PlaybackState.Error(PlaybackError.UNAVAILABLE)
+                    lastError = error
+                    store.updatePlaybackState(error)
+                    return@withContext
+                }
+                block(connected)
             }
-            withContext(playerDispatcher) { block(connected) }
         }
     }
 
     private suspend fun ensureConnected(): Player = connectLock.withLock {
-        player ?: connector.connect().also { connected ->
+        player ?: connector.connect(onDisconnected = ::onDisconnected).also { connected ->
             connected.addListener(listener)
             player = connected
+            // Pick up whatever the session is already doing (e.g. started from the system UI).
+            connected.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }?.let(store::syncStation)
             publishState(connected)
         }
+    }
+
+    private fun onDisconnected() {
+        player?.removeListener(listener)
+        player = null
+        lastError = null
+        store.updatePlaybackState(PlaybackState.Idle)
     }
 
     private val listener = object : Player.Listener {
@@ -124,13 +147,14 @@ class MediaControllerRadioPlayer(
             player?.let(::publishState)
         }
 
-        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             mediaItem?.mediaId?.let(store::syncStation)
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            lastError = PlaybackState.Error(error.toPlaybackError())
-            store.updatePlaybackState(lastError!!)
+            val failure = PlaybackState.Error(error.toPlaybackError())
+            lastError = failure
+            store.updatePlaybackState(failure)
         }
     }
 

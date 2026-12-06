@@ -144,7 +144,19 @@ class RadioPlaybackService : MediaLibraryService() {
             return future
         }
 
-        // Controllers (including the system UI) may send items that only carry a media id.
+        // The service is exported so the system/automotive media UI can bind; refuse every other
+        // app. Trusted = this app, the system UI, platform media controllers.
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): MediaSession.ConnectionResult =
+            if (controller.isTrusted) {
+                super.onConnect(session, controller)
+            } else {
+                MediaSession.ConnectionResult.reject()
+            }
+
+        // Controllers only get to name a station; the stream URL always comes from our catalog.
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -152,16 +164,7 @@ class RadioPlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             val future = SettableFuture.create<MutableList<MediaItem>>()
             serviceScope.launch {
-                val known = stations().associateBy { it.id }
-                future.set(
-                    mediaItems.map { item ->
-                        val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri
-                        when {
-                            uri != null -> item.buildUpon().setUri(uri).build()
-                            else -> known[item.mediaId]?.toMediaItem() ?: item
-                        }
-                    }.toMutableList()
-                )
+                future.set(resolveMediaItems(mediaItems, stations()).toMutableList())
             }
             return future
         }

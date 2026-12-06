@@ -23,3 +23,13 @@ internal fun RadioStation.toMediaItem(): MediaItem {
         )
         .build()
 }
+
+/**
+ * Resolves items sent by a controller against the trusted [catalog] by `mediaId` only.
+ * Any URI the controller supplied is ignored (it could be `file://`/`content://` or an arbitrary
+ * host); items whose id is not in the catalog are dropped.
+ */
+internal fun resolveMediaItems(items: List<MediaItem>, catalog: List<RadioStation>): List<MediaItem> {
+    val byId = catalog.associateBy { it.id }
+    return items.mapNotNull { item -> byId[item.mediaId]?.toMediaItem() }
+}
