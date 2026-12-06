@@ -24,8 +24,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -34,7 +40,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 /**
@@ -63,14 +68,26 @@ class WeatherViewModel @Inject constructor(
      */
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
-    private val searchQueryFlow = MutableStateFlow("")
+    // SharedFlow, not StateFlow: "Paris" -> "Pa" -> "Paris" typed quickly must reach the
+    // debounce as three values, otherwise StateFlow conflation drops the retyped query and the
+    // lane stays Idle.
+    private val searchQueryFlow = MutableSharedFlow<String>(
+        replay = 1,
+        extraBufferCapacity = SEARCH_QUERY_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    private val shareOutcomeChannel = Channel<ShareWeatherOutcome>(Channel.BUFFERED)
+
+    /** One-shot share results for the snackbar; a timed-out share reports `shared = false`. */
+    val shareOutcomes: Flow<ShareWeatherOutcome> = shareOutcomeChannel.receiveAsFlow()
+    private var shareWatchdogJob: Job? = null
     private var forecastJob: Job? = null
     private var contentRevealJob: Job? = null
     private var mapTapJob: Job? = null
     private var deviceLocationJob: Job? = null
     private var routeForecastJob: Job? = null
     private var topPicksJob: Job? = null
-    private val countryWarmer = WeatherCountryWarmer(repository, countryCityCatalog, viewModelScope)
+    private val countryWarmer = WeatherCountryWarmer(repository, viewModelScope)
     private val hopBuffer = DetailHopBuffer()
 
     private val connectivityFlow = MutableStateFlow(ConnectivityStatus.Available)
@@ -134,7 +151,7 @@ class WeatherViewModel @Inject constructor(
     private fun observeSearchQueries() {
         val searchResultsFlow = _uiState
             .map { it.searchResults }
-            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
         viewModelScope.launch {
             searchCoordinator.observeSearch(
@@ -143,6 +160,8 @@ class WeatherViewModel @Inject constructor(
                 previousResults = searchResultsFlow
             ).collectLatest { outcome ->
                 _uiState.update { state ->
+                    // A late outcome for text no longer in the box is stale: drop it.
+                    if (outcome.query != state.query) return@update state
                     state.copy(
                         search = outcome.searchState,
                         mapCamera = outcome.mapCamera ?: state.mapCamera,
@@ -203,6 +222,9 @@ class WeatherViewModel @Inject constructor(
         const val HISTORY_LIMIT = 10
         const val GPS_COUNTRY_WARM_BUDGET = 8
         const val SELECTION_COUNTRY_WARM_BUDGET = 2
+        /** Upper bound for a share; past it the spinner resets and a failure is reported. */
+        const val SHARE_TIMEOUT_MS = 15_000
+        const val SEARCH_QUERY_BUFFER = 16
     }
 
     /**
@@ -211,7 +233,7 @@ class WeatherViewModel @Inject constructor(
      */
     fun onQueryChanged(query: String) {
         _uiState.update { it.copy(query = query) }
-        searchQueryFlow.value = query
+        searchQueryFlow.tryEmit(query)
 
         if (query.length <= 2) {
             _uiState.update { it.copy(search = SearchUiState.Idle) }
@@ -234,6 +256,7 @@ class WeatherViewModel @Inject constructor(
         mapTapJob?.cancel()
         mapTapJob = null
         hopBuffer.beginHop(location)
+        searchQueryFlow.tryEmit("")
         _uiState.update {
             it.copy(
                 search = SearchUiState.Idle,
@@ -345,6 +368,8 @@ class WeatherViewModel @Inject constructor(
      * Tap / long-press on the map: reverse-geocode then open the same detail flow as search.
      */
     fun onMapTapped(latitude: Double, longitude: Double) {
+        // Tap-to-search is browsing; the map is locked while driving, so ignore stray taps.
+        if (_uiState.value.isDriving) return
         if (connectivityFlow.value != ConnectivityStatus.Available) {
             _uiState.update { it.copy(mapTapFetch = FetchStatus.Failed(AppError.NetworkError.NoConnectivity.asUiText())) }
             return
@@ -401,7 +426,39 @@ class WeatherViewModel @Inject constructor(
      */
     fun onBack() {
         cancelDetailJobs()
+        searchQueryFlow.tryEmit("")
         _uiState.update { it.toHome() }
+    }
+
+    /**
+     * Starts a share of the visible detail forecast. The UI renders the capture while
+     * [WeatherUiState.shareInProgress] is true and reports back through [onShareFinished].
+     * A watchdog resets the flag after [SHARE_TIMEOUT_MS] so a stuck capture cannot leave the
+     * share button disabled forever.
+     */
+    fun onShareRequested() {
+        val state = _uiState.value
+        if (state.shareInProgress || !state.canShare) return
+        _uiState.update { it.copy(shareInProgress = true) }
+        shareWatchdogJob?.cancel()
+        shareWatchdogJob = viewModelScope.launch {
+            delay(SHARE_TIMEOUT_MS.milliseconds)
+            finishShare(ShareWeatherOutcome(shared = false))
+        }
+    }
+
+    /** Capture finished (or failed); ignored when the share was already reset. */
+    fun onShareFinished(outcome: ShareWeatherOutcome) {
+        if (!_uiState.value.shareInProgress) return
+        finishShare(outcome)
+    }
+
+    private fun finishShare(outcome: ShareWeatherOutcome) {
+        val watchdog = shareWatchdogJob
+        shareWatchdogJob = null
+        _uiState.update { it.copy(shareInProgress = false) }
+        shareOutcomeChannel.trySend(outcome)
+        watchdog?.cancel()
     }
 
     /** Cancels hop/forecast/map-tap jobs and clears buffers so home cannot flash stale detail. */
@@ -410,6 +467,8 @@ class WeatherViewModel @Inject constructor(
         contentRevealJob?.cancel()
         mapTapJob?.cancel()
         mapTapJob = null
+        shareWatchdogJob?.cancel()
+        shareWatchdogJob = null
         hopBuffer.clear()
     }
 
@@ -503,22 +562,3 @@ class WeatherViewModel @Inject constructor(
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

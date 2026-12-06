@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.autodroid.R
+import com.example.autodroid.feature.weather.ui.util.regionSubtitle
 import com.example.autodroid.feature.weather.domain.model.DailyForecast
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.RankedActivity
@@ -263,9 +264,7 @@ private fun FlyerHeader(location: Location, days: List<DailyForecast>, hasImage:
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
-    val subtitle = listOfNotNull(location.admin1, location.country)
-        .filter { it.isNotBlank() }
-        .joinToString(", ")
+    val subtitle = location.regionSubtitle()
     if (subtitle.isNotEmpty()) {
         Text(
             text = subtitle,
