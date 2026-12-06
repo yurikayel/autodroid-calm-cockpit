@@ -23,7 +23,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -44,6 +45,15 @@ android {
         }
     }
 
+    // Room exported schemas feed MigrationTestHelper in instrumented tests.
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
+    lint {
+        baseline = file("lint-baseline.xml")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -54,6 +64,8 @@ android {
 androidComponents {
     // Compose UI tests need the ui-test-manifest activity, which only ships in debug.
     beforeVariants(selector().withBuildType("release")) { builder ->
+        // VariantBuilder has no direct API to disable host tests; AGP 9 exposes it through
+        // HasHostTestsBuilder, which only some variant builders implement, hence the safe cast.
         (builder as? com.android.build.api.variant.HasHostTestsBuilder)
             ?.hostTests
             ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
@@ -63,6 +75,10 @@ androidComponents {
 
 kotlin {
     jvmToolchain(21)
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -93,9 +109,8 @@ dependencies {
 
     // DI
     implementation(libs.hilt.android)
-    // Added for WeatherRecommender Migration
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation(libs.coil.compose)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp)
@@ -120,6 +135,9 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Instrumented tests
@@ -129,5 +147,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.work.testing)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
 
