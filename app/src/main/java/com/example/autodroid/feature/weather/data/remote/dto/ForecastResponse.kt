@@ -16,12 +16,13 @@ data class ForecastResponse(
     @SerialName("latitude") val latitude: Double,
     @SerialName("longitude") val longitude: Double,
     @SerialName("timezone") val timezone: String,
-    @SerialName("daily") val daily: DailyForecastDto
+    @SerialName("daily") val daily: DailyForecastDto = DailyForecastDto()
 )
 
 /**
  * Encapsulates the daily metrics array returned by the API.
- * Each list contains 7 items, corresponding to the 7-day forecast.
+ * Each list contains 7 items, corresponding to the 7-day forecast. Lists default to empty and
+ * entries may be null (Open-Meteo returns null for unavailable values); callers must tolerate both.
  *
  * @property time List of ISO-8601 date strings (YYYY-MM-DD).
  * @property weatherCode List of WMO weather interpretation codes.
@@ -33,12 +34,12 @@ data class ForecastResponse(
  */
 @Serializable
 data class DailyForecastDto(
-    @SerialName("time") val time: List<String>,
-    @SerialName("weathercode") val weatherCode: List<Int>,
-    @SerialName("temperature_2m_max") val temperature2mMax: List<Double>,
-    @SerialName("temperature_2m_min") val temperature2mMin: List<Double>,
-    @SerialName("precipitation_sum") val precipitationSum: List<Double>,
-    @SerialName("snowfall_sum") val snowfallSum: List<Double>,
-    @SerialName("windspeed_10m_max") val windSpeed10mMax: List<Double>
+    @SerialName("time") val time: List<String> = emptyList(),
+    @SerialName("weathercode") val weatherCode: List<Int?> = emptyList(),
+    @SerialName("temperature_2m_max") val temperature2mMax: List<Double?> = emptyList(),
+    @SerialName("temperature_2m_min") val temperature2mMin: List<Double?> = emptyList(),
+    @SerialName("precipitation_sum") val precipitationSum: List<Double?> = emptyList(),
+    @SerialName("snowfall_sum") val snowfallSum: List<Double?> = emptyList(),
+    @SerialName("windspeed_10m_max") val windSpeed10mMax: List<Double?> = emptyList()
 )
 

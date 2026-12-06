@@ -96,7 +96,7 @@ private val COUNTRY_ALIASES = mapOf(
     "USA" to "US"
 )
 
-private val COUNTRY_NAMES = mapOf(
+internal val COUNTRY_NAMES = mapOf(
     "AR" to "Argentina",
     "AU" to "Australia",
     "BR" to "Brazil",

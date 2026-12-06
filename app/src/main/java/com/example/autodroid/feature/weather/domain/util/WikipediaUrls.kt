@@ -16,7 +16,6 @@ object WikipediaUrls {
         val normalized = title?.trim().orEmpty()
         if (normalized.isEmpty()) return null
         val path = URLEncoder.encode(normalized.replace(' ', '_'), Charsets.UTF_8.name())
-            .replace("+", "_")
         return EN_ARTICLE_BASE + path
     }
 }
