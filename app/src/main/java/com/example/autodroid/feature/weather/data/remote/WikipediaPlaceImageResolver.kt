@@ -2,6 +2,7 @@ package com.example.autodroid.feature.weather.data.remote
 
 import com.example.autodroid.feature.weather.data.remote.dto.WikipediaPage
 import com.example.autodroid.feature.weather.data.remote.dto.WikipediaResponse
+import com.example.autodroid.feature.weather.domain.util.CrashReporter
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,13 +15,15 @@ import javax.inject.Singleton
  * 2. Same for `"$name, $country"` when a country is present
  * 3. `list=search` then `pageimages` on the top hit
  *
+ * Each step is isolated: if one throws, the error is reported and the next step still runs.
  * Missing pages and pages without a thumbnail/original are skipped.
  * When redirects return several pages, the thumbnail-bearing target is preferred
  * over a disambiguation original (map iteration order is undefined).
  */
 @Singleton
 class WikipediaPlaceImageResolver @Inject constructor(
-    private val wikipediaApi: WikipediaApi
+    private val wikipediaApi: WikipediaApi,
+    private val crashReporter: CrashReporter
 ) {
 
     /**
@@ -29,16 +32,28 @@ class WikipediaPlaceImageResolver @Inject constructor(
     suspend fun resolve(cityName: String, country: String? = null): String? {
         val name = cityName.trim()
         if (name.isEmpty()) return null
-        return try {
+        return attempt("Wikipedia image lookup by name") {
             extractImageUrl(wikipediaApi.getPageImage(titles = name))
-                ?: resolveWithCountry(name, country)
-                ?: resolveViaSearch(name, country)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+        } ?: attempt("Wikipedia image lookup by name and country") {
+            resolveWithCountry(name, country)
+        } ?: attempt("Wikipedia image lookup via search") {
+            resolveViaSearch(name, country)
         }
     }
+
+    /**
+     * Runs one fallback step. A failure is reported and treated as "no image" so the next
+     * step still runs; coroutine cancellation is always rethrown.
+     */
+    private suspend fun attempt(step: String, block: suspend () -> String?): String? =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            crashReporter.recordException(e, step)
+            null
+        }
 
     /** Tries `"$name, $country"` when [country] is non-blank. */
     private suspend fun resolveWithCountry(name: String, country: String?): String? {
