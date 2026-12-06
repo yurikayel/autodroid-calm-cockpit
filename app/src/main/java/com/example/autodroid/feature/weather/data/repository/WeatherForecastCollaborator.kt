@@ -1,6 +1,7 @@
 package com.example.autodroid.feature.weather.data.repository
 
 import com.example.autodroid.feature.weather.data.image.PlaceImagePrefetcher
+import com.example.autodroid.feature.weather.data.local.WeatherTransactionRunner
 import com.example.autodroid.feature.weather.data.local.dao.WeatherDao
 import com.example.autodroid.feature.weather.data.local.entity.DailyForecastEntity
 import com.example.autodroid.feature.weather.data.local.entity.LocationEntity
@@ -8,7 +9,6 @@ import com.example.autodroid.feature.weather.data.mapper.toEntity
 import com.example.autodroid.feature.weather.data.remote.ForecastApi
 import com.example.autodroid.feature.weather.data.remote.MarineApi
 import com.example.autodroid.feature.weather.data.remote.WikipediaPlaceImageResolver
-import com.example.autodroid.feature.weather.data.remote.dto.DailyForecastDto
 import com.example.autodroid.feature.weather.domain.model.AppResult
 import com.example.autodroid.feature.weather.domain.model.CachePolicy
 import com.example.autodroid.feature.weather.domain.model.DailyForecast
@@ -18,9 +18,20 @@ import com.example.autodroid.feature.weather.domain.model.WeatherForecast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Singleton
 
+/**
+ * Fetches Open-Meteo forecast + marine data and persists it under the canonical city id.
+ *
+ * Singleton: [refreshLocks] must be shared by every caller (repository, prefetch, route) so
+ * concurrent refreshes of one city collapse into a single network round-trip.
+ */
+@Singleton
 class WeatherForecastCollaborator @Inject constructor(
     private val forecastApi: ForecastApi,
     private val marineApi: MarineApi,
@@ -28,22 +39,26 @@ class WeatherForecastCollaborator @Inject constructor(
     private val placeImagePrefetcher: PlaceImagePrefetcher,
     private val weatherDao: WeatherDao,
     private val historyCollaborator: WeatherHistoryCollaborator,
+    private val transactionRunner: WeatherTransactionRunner,
     private val clock: Clock
 ) {
 
+    /** One lock per canonical location id; the map is bounded by the cached-city count. */
+    private val refreshLocks = ConcurrentHashMap<Long, Mutex>()
+
+    /**
+     * Refreshes [location] unless Room already holds a fresh forecast.
+     *
+     * Concurrent calls for the same canonical city are serialised: a caller that waited on the
+     * lock re-checks Room and skips the network when another caller refreshed in the meantime
+     * (even with [force], a refresh that completed after this call started counts as forced).
+     */
     suspend fun refreshForecast(location: Location, force: Boolean): AppResult<Unit> {
         return try {
+            val requestedAt = clock.millis()
             val canonical = historyCollaborator.resolveCanonicalLocation(location)
-            var existing = weatherDao.getLocation(canonical.id)
-            val existingDays = weatherDao.getDailyForecasts(canonical.id)
-            val now = clock.millis()
-            if (force || !CachePolicy.isWeatherFresh(existing?.lastUpdated ?: 0L, existingDays.isNotEmpty(), now)) {
-                val forecast = fetchRemoteForecast(canonical, existing)
-                persistRefreshedForecast(forecast, existing, now)
-                historyCollaborator.evictStaleLocationsIfNeeded()
-                existing = weatherDao.getLocation(canonical.id)
-            } else {
-                historyCollaborator.backfillCountryCode(canonical.id, canonical.countryCode, existing?.countryCode)
+            val existing = refreshLocks.getOrPut(canonical.id) { Mutex() }.withLock {
+                refreshIfStale(canonical, force, requestedAt)
             }
             refreshPlaceImageIfNeeded(canonical, existing, clock.millis())
             Result.Success(Unit)
@@ -52,22 +67,49 @@ class WeatherForecastCollaborator @Inject constructor(
         }
     }
 
-    private suspend fun persistRefreshedForecast(
-        forecast: WeatherForecast,
-        existing: LocationEntity?,
-        now: Long
-    ) {
-        weatherDao.insertLocationWithForecast(
-            location = forecast.location.copy(
-                countryCode = forecast.location.countryCode ?: existing?.countryCode,
-                imageUrl = forecast.location.imageUrl ?: existing?.imageUrl
-            ).toEntity(
-                lastUpdated = now,
-                lastViewedAt = existing?.lastViewedAt ?: 0L,
-                placeMetadataUpdatedAt = existing?.placeMetadataUpdatedAt ?: 0L
-            ),
-            forecasts = forecast.dailyForecasts.map { it.toEntity(forecast.location.id) }
-        )
+    /** Fetches + persists when stale; returns the (possibly updated) Room row. */
+    private suspend fun refreshIfStale(
+        canonical: Location,
+        force: Boolean,
+        requestedAt: Long
+    ): LocationEntity? {
+        val existing = weatherDao.getLocation(canonical.id)
+        val hasDays = weatherDao.getDailyForecasts(canonical.id).isNotEmpty()
+        val lastUpdated = existing?.lastUpdated ?: 0L
+        val now = clock.millis()
+        val refreshedWhileWaiting = hasDays && existing != null && lastUpdated >= requestedAt
+        val fresh = CachePolicy.isWeatherFresh(lastUpdated, hasDays, now)
+        if (refreshedWhileWaiting || (!force && fresh)) {
+            historyCollaborator.backfillCountryCode(canonical.id, canonical.countryCode, existing?.countryCode)
+            return existing
+        }
+        val forecast = fetchRemoteForecast(canonical, existing)
+        persistRefreshedForecast(forecast, now)
+        historyCollaborator.evictStaleLocationsIfNeeded()
+        return weatherDao.getLocation(canonical.id)
+    }
+
+    /**
+     * Writes the forecast. The current row is re-read inside the transaction so a
+     * `markLocationViewed` / image update that landed during the network call is preserved
+     * rather than overwritten by the REPLACE insert.
+     */
+    private suspend fun persistRefreshedForecast(forecast: WeatherForecast, now: Long) {
+        val locationId = forecast.location.id
+        transactionRunner.inTransaction {
+            val current = weatherDao.getLocation(locationId)
+            weatherDao.insertLocationWithForecast(
+                location = forecast.location.copy(
+                    countryCode = forecast.location.countryCode ?: current?.countryCode,
+                    imageUrl = forecast.location.imageUrl ?: current?.imageUrl
+                ).toEntity(
+                    lastUpdated = now,
+                    lastViewedAt = current?.lastViewedAt ?: 0L,
+                    placeMetadataUpdatedAt = current?.placeMetadataUpdatedAt ?: 0L
+                ),
+                forecasts = forecast.dailyForecasts.map { it.toEntity(locationId) }
+            )
+        }
     }
 
     private suspend fun refreshPlaceImageIfNeeded(
@@ -110,7 +152,7 @@ class WeatherForecastCollaborator @Inject constructor(
                 hasSeaAccess = hasSeaAccess,
                 imageUrl = location.imageUrl ?: existing?.imageUrl
             ),
-            dailyForecasts = mapDailyForecasts(forecastResponse.daily, waveByDate)
+            dailyForecasts = DailyForecastMapper.map(forecastResponse.daily, waveByDate)
         )
     }
 
@@ -134,25 +176,6 @@ class WeatherForecastCollaborator @Inject constructor(
         }
     }
 
-    private fun mapDailyForecasts(
-        daily: DailyForecastDto,
-        waveByDate: Map<String, Double?>?
-    ): List<DailyForecast> {
-        return daily.time.indices.map { i ->
-            val date = daily.time.getOrNull(i) ?: ""
-            DailyForecast(
-                date = date,
-                weatherCode = daily.weatherCode.getOrNull(i) ?: 0,
-                maxTemp = daily.temperature2mMax.getOrNull(i) ?: 0.0,
-                minTemp = daily.temperature2mMin.getOrNull(i) ?: 0.0,
-                precipitationSum = daily.precipitationSum.getOrNull(i) ?: 0.0,
-                snowfallSum = daily.snowfallSum.getOrNull(i) ?: 0.0,
-                maxWindSpeed = daily.windSpeed10mMax.getOrNull(i) ?: 0.0,
-                waveHeightMax = waveByDate?.get(date)
-            )
-        }
-    }
-
     private suspend fun fetchWaveHeightsByDate(location: Location): Map<String, Double?>? {
         return try {
             val marine = marineApi.getMarine(
@@ -170,8 +193,6 @@ class WeatherForecastCollaborator @Inject constructor(
         }
     }
 
-
-
     private fun DailyForecast.toEntity(locationId: Long) = DailyForecastEntity(
         locationId = locationId,
         date = date,
@@ -184,11 +205,3 @@ class WeatherForecastCollaborator @Inject constructor(
         waveHeightMax = waveHeightMax
     )
 }
-
-
-
-
-
-
-
-

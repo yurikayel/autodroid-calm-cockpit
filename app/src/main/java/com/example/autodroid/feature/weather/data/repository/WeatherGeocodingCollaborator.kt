@@ -1,20 +1,31 @@
 package com.example.autodroid.feature.weather.data.repository
 
-import com.example.autodroid.feature.weather.domain.util.toIsoCountryCode
 import com.example.autodroid.feature.weather.data.remote.GeocodingApi
 import com.example.autodroid.feature.weather.data.remote.NominatimApi
 import com.example.autodroid.feature.weather.data.remote.dto.NominatimResponse
 import com.example.autodroid.feature.weather.domain.model.AppResult
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.Result
+import com.example.autodroid.feature.weather.domain.util.toIsoCountryCode
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
+/**
+ * Forward search (Open-Meteo / GeoNames) and reverse geocoding (Nominatim).
+ *
+ * Singleton so [reverseCache] survives across screens: GPS fixes and map pins repeat the same
+ * neighbourhood constantly, and Nominatim's usage policy asks clients to cache results.
+ */
+@Singleton
 class WeatherGeocodingCollaborator @Inject constructor(
     private val geocodingApi: GeocodingApi,
     private val nominatimApi: NominatimApi,
     private val historyCollaborator: WeatherHistoryCollaborator
 ) {
+
+    private val reverseCache = ReverseGeocodeCache(REVERSE_CACHE_SIZE)
 
     suspend fun searchCity(query: String): AppResult<List<Location>> {
         return try {
@@ -41,8 +52,11 @@ class WeatherGeocodingCollaborator @Inject constructor(
 
     suspend fun reverseGeocode(latitude: Double, longitude: Double): AppResult<Location> {
         return try {
-            val nominatim = nominatimApi.reverseGeocode(latitude, longitude)
-                .toLocation(fallbackLat = latitude, fallbackLng = longitude)
+            val key = ReverseGeocodeCache.keyFor(latitude, longitude)
+            val nominatim = reverseCache.get(key)
+                ?: nominatimApi.reverseGeocode(latitude, longitude)
+                    .toLocation(fallbackLat = latitude, fallbackLng = longitude)
+                    .also { reverseCache.put(key, it) }
             Result.Success(stabilizeReverseGeocode(nominatim))
         } catch (e: Exception) {
             Result.Error(e.toAppError())
@@ -99,8 +113,43 @@ class WeatherGeocodingCollaborator @Inject constructor(
             countryCode = address?.countryCode.toIsoCountryCode()
         )
     }
+
+    private companion object {
+        const val REVERSE_CACHE_SIZE = 64
+    }
 }
 
+/**
+ * Small thread-safe LRU of raw Nominatim answers keyed by coordinates rounded to
+ * [KEY_DECIMALS] decimals (≈ 1.1 km of latitude): close enough that one city/town answer is
+ * reused, while still distinguishing neighbouring places. Only the raw reverse result is cached;
+ * the Room-based stabilisation runs on every call so it reflects the current history.
+ */
+internal class ReverseGeocodeCache(private val maxEntries: Int) {
 
+    private val entries = object : LinkedHashMap<Pair<Long, Long>, Location>(maxEntries, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Long, Long>, Location>?): Boolean =
+            size > maxEntries
+    }
 
+    @Synchronized
+    fun get(key: Pair<Long, Long>): Location? = entries[key]
 
+    @Synchronized
+    fun put(key: Pair<Long, Long>, value: Location) {
+        entries[key] = value
+    }
+
+    @get:Synchronized
+    val size: Int get() = entries.size
+
+    companion object {
+        const val KEY_DECIMALS = 2
+        private const val SCALE = 100.0
+        private const val LOAD_FACTOR = 0.75f
+
+        /** Rounded lat/lon grid cell used as the cache key. */
+        fun keyFor(latitude: Double, longitude: Double): Pair<Long, Long> =
+            (latitude * SCALE).roundToLong() to (longitude * SCALE).roundToLong()
+    }
+}
