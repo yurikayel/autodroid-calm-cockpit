@@ -29,9 +29,16 @@ class ActivityScorerTest {
     // --- Surf ---
 
     @Test
-    fun `surf applies only with sea access`() {
-        assertTrue(SurfScorer().isApplicable(ctx(day(), location(sea = true))))
-        assertFalse(SurfScorer().isApplicable(ctx(day(), location(sea = false))))
+    fun `surf applies only with sea access and known wave height`() {
+        assertTrue(SurfScorer().isApplicable(ctx(day(wave = 1.0), location(sea = true))))
+        assertFalse(SurfScorer().isApplicable(ctx(day(wave = 1.0), location(sea = false))))
+        assertFalse(SurfScorer().isApplicable(ctx(day(wave = null), location(sea = true))))
+    }
+
+    @Test
+    fun `surf reason args carry wave in cm and wind`() {
+        val r = SurfScorer().score(ctx(day(wave = 1.2, wind = 12.4)))
+        assertEquals(listOf<Any>(120, 12), r.reasonArgs)
     }
 
     @Test
@@ -49,14 +56,6 @@ class ActivityScorerTest {
         assertEquals(80, score(0.4))
         assertEquals(80, score(2.5))
         assertEquals(30, score(2.51))
-    }
-
-    @Test
-    fun `surf null wave is neutral rather than flat sea`() {
-        val unknown = SurfScorer().score(ctx(day(wave = null, wind = 25.0, max = 5.0, min = 5.0))).score
-        val flat = SurfScorer().score(ctx(day(wave = 0.0, wind = 25.0, max = 5.0, min = 5.0))).score
-        assertEquals(45, unknown)
-        assertTrue(unknown > flat)
     }
 
     @Test

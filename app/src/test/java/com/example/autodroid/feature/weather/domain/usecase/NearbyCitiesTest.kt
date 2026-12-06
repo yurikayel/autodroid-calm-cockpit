@@ -19,6 +19,12 @@ class NearbyCitiesTest {
         val antipodal = NearbyCities.haversineKm(0.0, 0.0, 0.0, 180.0)
         assertFalse(antipodal.isNaN())
         assertEquals(20015.0, antipodal, 20.0)
+        // Sweep many exact antipodes, where rounding can push the chord above 1.
+        for (lat in -85..85 step 5) for (lon in -170..170 step 17) {
+            val d = NearbyCities.haversineKm(lat.toDouble(), lon.toDouble(), -lat.toDouble(), lon + 180.0)
+            assertFalse("($lat,$lon)", d.isNaN())
+            assertEquals(20015.0, d, 20.0)
+        }
     }
 
     @Test

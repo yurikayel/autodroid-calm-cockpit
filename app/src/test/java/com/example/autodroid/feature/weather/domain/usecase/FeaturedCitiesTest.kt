@@ -19,6 +19,17 @@ class FeaturedCitiesTest {
     }
 
     @Test
+    fun `mountain share of single draws is near the configured 30 percent`() {
+        val random = Random(7)
+        val n = 3000
+        val mountain = (1..n).count {
+            val c = featured.randomWeightedByPopulation(1, random).single()
+            (c.elevation ?: 0.0) >= ScoringThresholds.SKI_ELEVATION_MOUNTAIN_MIN
+        }
+        assertEquals(0.3, mountain.toDouble() / n, 0.05)
+    }
+
+    @Test
     fun `both mountain and non-mountain cities show up over a sample`() {
         val random = Random(42)
         val seen = mutableSetOf<String>()

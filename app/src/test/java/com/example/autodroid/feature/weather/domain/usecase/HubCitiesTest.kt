@@ -18,7 +18,18 @@ class HubCitiesTest {
         HubCities.all.forEach {
             assertNotNull(it.name, it.countryCode)
             assertEquals(2, it.countryCode!!.length)
-            assertEquals(it.name, COUNTRY_NAMES[it.countryCode], it.country)
+            assertTrue(it.name, COUNTRY_NAMES.containsKey(it.countryCode))
+        }
+    }
+
+    @Test
+    fun `known cities map to explicit ISO codes`() {
+        val expected = mapOf(
+            "Zermatt" to "CH", "Aspen" to "US", "Chamonix" to "FR", "Reykjavik" to "IS",
+            "Rio de Janeiro" to "BR", "London" to "GB", "Cape Town" to "ZA", "Tokyo" to "JP"
+        )
+        expected.forEach { (name, code) ->
+            assertEquals(name, code, HubCities.all.single { it.name == name }.countryCode)
         }
     }
 

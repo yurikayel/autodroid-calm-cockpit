@@ -36,6 +36,16 @@ class TopPicksCacheTest {
     }
 
     @Test
+    fun `partial result does not overwrite a fresh complete entry but replaces a stale one`() {
+        val cache = TopPicksCache()
+        cache.put(3, listOf(pick(1), pick(2), pick(3)), nowMillis = 0)
+        cache.put(3, listOf(pick(9)), nowMillis = 1_000)
+        assertEquals(3, cache.getIfFresh(3, 1_000)!!.size)
+        cache.put(3, listOf(pick(9)), nowMillis = ttl + 1)
+        assertEquals(listOf(pick(9)), cache.getIfFresh(3, ttl + 1))
+    }
+
+    @Test
     fun `empty lists are not cached and clear drops everything`() {
         val cache = TopPicksCache()
         cache.put(3, emptyList(), nowMillis = 0)

@@ -26,6 +26,17 @@ class SolarNightTest {
     }
 
     @Test
+    fun `sun between minus 0_833 and 0 degrees still counts as day (refraction)`() {
+        val start = utc("2026-03-20T04:00:00Z")
+        val instant = (0..240).map { start.plusSeconds(it * 60L) }
+            .first { solarElevationDegrees(0.0, 0.0, it) > -0.8 && solarElevationDegrees(0.0, 0.0, it) < -0.1 }
+        assertTrue(solarElevationDegrees(0.0, 0.0, instant) < 0.0)
+        assertFalse(SolarNight.isNightAt(0.0, 0.0, instant))
+        // a few minutes earlier the sun is well below -0.833
+        assertTrue(SolarNight.isNightAt(0.0, 0.0, instant.minusSeconds(15 * 60L)))
+    }
+
+    @Test
     fun `polar day and polar night`() {
         assertFalse(SolarNight.isNightAt(80.0, 0.0, utc("2026-06-21T00:00:00Z")))
         assertTrue(SolarNight.isNightAt(80.0, 0.0, utc("2026-12-21T12:00:00Z")))

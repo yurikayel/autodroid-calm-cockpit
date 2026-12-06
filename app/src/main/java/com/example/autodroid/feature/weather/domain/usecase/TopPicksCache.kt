@@ -28,10 +28,19 @@ class TopPicksCache @Inject constructor() {
             if (nowMillis - entry.atMillis <= TTL_MILLIS) entry.picks else null
         }
 
-    /** Stores [picks] for [count] and stamps [nowMillis]; empty lists are ignored. */
+    /**
+     * Stores [picks] for [count] and stamps [nowMillis]; empty lists are ignored. A partial result
+     * (fewer picks) never replaces a still-fresh, larger entry, so a degraded forced refresh
+     * cannot clobber a complete cache.
+     */
     fun put(count: Int, picks: List<TopPick>, nowMillis: Long = System.currentTimeMillis()) {
         if (picks.isEmpty()) return
-        synchronized(lock) { entries[count] = Entry(picks, nowMillis) }
+        synchronized(lock) {
+            val existing = entries[count]
+            val existingFresh = existing != null && nowMillis - existing.atMillis <= TTL_MILLIS
+            if (existingFresh && existing!!.picks.size > picks.size) return
+            entries[count] = Entry(picks, nowMillis)
+        }
     }
 
     /** Drops every cached list so the next home load fetches again. */
