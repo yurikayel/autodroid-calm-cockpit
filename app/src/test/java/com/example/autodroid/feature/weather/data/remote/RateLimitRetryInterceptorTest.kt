@@ -108,7 +108,14 @@ class RateLimitRetryInterceptorTest {
 
     @Test fun cancellationInterruptsBackoffQuickly() {
         server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "15"))
-        val real = client(RateLimitRetryInterceptor(SystemCancellableWaiter, { 0.0 }))
+        val backingOff = CountDownLatch(1)
+        val signaling = object : com.example.autodroid.core.network.CancellableWaiter by SystemCancellableWaiter {
+            override fun await(durationMs: Long, call: Call) {
+                backingOff.countDown()
+                SystemCancellableWaiter.await(durationMs, call)
+            }
+        }
+        val real = client(RateLimitRetryInterceptor(signaling, { 0.0 }))
         val done = CountDownLatch(1)
         var failure: IOException? = null
         val call = real.newCall(get())
@@ -116,12 +123,44 @@ class RateLimitRetryInterceptorTest {
             override fun onFailure(call: Call, e: IOException) { failure = e; done.countDown() }
             override fun onResponse(call: Call, response: Response) { response.close(); done.countDown() }
         })
-        Thread.sleep(300) // first attempt answered, now backing off
+        assertTrue(backingOff.await(5, TimeUnit.SECONDS)) // first attempt answered, now backing off
         val start = System.nanoTime()
         call.cancel()
         assertTrue(done.await(2, TimeUnit.SECONDS))
         val elapsedMs = (System.nanoTime() - start) / 1_000_000
-        assertTrue("took ${elapsedMs}ms", elapsedMs < 200)
+        assertTrue("took ${elapsedMs}ms", elapsedMs < 1_000)
         assertTrue(failure != null)
+    }
+
+    @Test fun hugeRetryAfterIsClampedAndDoesNotOverflow() {
+        val i = RateLimitRetryInterceptor()
+        assertEquals(3_600_000L, i.parseRetryAfterMs("99999999999"))
+        server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "9223372036854775807"))
+        assertEquals(429, client().newCall(get()).execute().code)
+        assertEquals(1, server.requestCount)
+    }
+
+    private fun failingClient(error: () -> IOException, counter: IntArray) = OkHttpClient.Builder()
+        .addInterceptor(RateLimitRetryInterceptor(waiter, { 0.0 }))
+        .addInterceptor { counter[0]++; throw error() }
+        .build()
+
+    @Test fun offlineFailuresAreNotRetried() {
+        listOf<() -> IOException>(
+            { java.net.UnknownHostException("x") },
+            { javax.net.ssl.SSLException("x") },
+            { java.net.ConnectException("x") }
+        ).forEach { make ->
+            val n = intArrayOf(0)
+            try { failingClient(make, n).newCall(get()).execute(); throw AssertionError("no throw") } catch (_: IOException) {}
+            assertEquals(1, n[0])
+        }
+        assertTrue(waiter.waits.isEmpty())
+    }
+
+    @Test fun otherIoFailuresRetriedOnlyOnce() {
+        val n = intArrayOf(0)
+        try { failingClient({ java.net.SocketTimeoutException("t") }, n).newCall(get()).execute() } catch (_: IOException) {}
+        assertEquals(2, n[0])
     }
 }

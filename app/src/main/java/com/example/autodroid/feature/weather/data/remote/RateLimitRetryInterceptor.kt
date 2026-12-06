@@ -5,6 +5,10 @@ import com.example.autodroid.core.network.SystemCancellableWaiter
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -13,6 +17,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Retries idempotent GET requests on HTTP 429, transient 5xx (500/502/503/504) and [IOException].
  *
+ * - IOExceptions are retried once, except DNS/connect/TLS failures (offline) which fail fast.
  * - `Retry-After` is honored as delta-seconds or HTTP-date; otherwise exponential backoff with jitter.
  * - Waits are cancellable ([CancellableWaiter]) so a canceled call stops immediately.
  * - Total time spent waiting is capped by [maxTotalWaitMs]; when the next wait would exceed it,
@@ -33,6 +38,7 @@ class RateLimitRetryInterceptor(
         val call = chain.call()
 
         var attempt = 0
+        var ioFailures = 0
         var totalWaitMs = 0L
         while (true) {
             var response: Response? = null
@@ -40,7 +46,7 @@ class RateLimitRetryInterceptor(
             try {
                 response = chain.proceed(request)
             } catch (e: IOException) {
-                if (call.isCanceled()) throw e
+                if (call.isCanceled() || !isTransient(e) || ioFailures++ >= MAX_IO_RETRIES) throw e
                 failure = e
             }
 
@@ -57,6 +63,11 @@ class RateLimitRetryInterceptor(
         }
     }
 
+    /** Offline/TLS/refused failures will not fix themselves within a backoff window; fail fast. */
+    private fun isTransient(e: IOException): Boolean =
+        e !is UnknownHostException && e !is SSLException && e !is ConnectException &&
+            e !is NoRouteToHostException
+
     private fun isRetryable(code: Int): Boolean =
         code == HTTP_TOO_MANY_REQUESTS || code in RETRYABLE_SERVER_CODES
 
@@ -71,10 +82,12 @@ class RateLimitRetryInterceptor(
 
     internal fun parseRetryAfterMs(header: String?): Long? {
         val value = header?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        value.toLongOrNull()?.let { return TimeUnit.SECONDS.toMillis(it.coerceAtLeast(0)) }
+        value.toLongOrNull()?.let {
+            return TimeUnit.SECONDS.toMillis(it.coerceIn(0, MAX_RETRY_AFTER_SECONDS))
+        }
         return try {
             val target = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
-            (target - System.currentTimeMillis()).coerceAtLeast(0)
+            (target - System.currentTimeMillis()).coerceIn(0, TimeUnit.SECONDS.toMillis(MAX_RETRY_AFTER_SECONDS))
         } catch (_: DateTimeParseException) {
             null
         }
@@ -84,6 +97,8 @@ class RateLimitRetryInterceptor(
         const val HTTP_TOO_MANY_REQUESTS = 429
         const val RETRY_AFTER_HEADER = "Retry-After"
         const val MAX_RETRIES = 3
+        const val MAX_IO_RETRIES = 1
+        private const val MAX_RETRY_AFTER_SECONDS = 3_600L
         const val INITIAL_BACKOFF_MS = 1_000L
         const val MAX_TOTAL_WAIT_MS = 20_000L
         private const val MAX_RETRY_AFTER_JITTER_MS = 250.0

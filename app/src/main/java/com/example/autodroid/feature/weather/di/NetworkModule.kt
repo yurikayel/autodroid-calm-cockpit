@@ -6,6 +6,7 @@ import com.example.autodroid.core.network.UserAgentInterceptor
 import com.example.autodroid.feature.weather.data.remote.ForecastApi
 import com.example.autodroid.feature.weather.data.remote.GeocodingApi
 import com.example.autodroid.feature.weather.data.remote.HostConcurrencyLimiter
+import com.example.autodroid.feature.weather.data.remote.HostRequestSpacer
 import com.example.autodroid.feature.weather.data.remote.MarineApi
 import com.example.autodroid.feature.weather.data.remote.NominatimApi
 import com.example.autodroid.feature.weather.data.remote.RateLimitRetryInterceptor
@@ -54,7 +55,7 @@ object NetworkModule {
         return builder.build()
     }
 
-    /** Timeouts, User-Agent, host gates, and retry — shared by debug and release. */
+    /** Timeouts, User-Agent, host gates, and retry â€” shared by debug and release. */
     private fun sharedOkHttpBuilder(): OkHttpClient.Builder =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -70,11 +71,17 @@ object NetworkModule {
             .addInterceptor(
                 HostConcurrencyLimiter(
                     HostConcurrencyLimiter.NOMINATIM_MAX_IN_FLIGHT,
-                    HostConcurrencyLimiter.NOMINATIM_HOST_SUFFIX,
-                    HostConcurrencyLimiter.NOMINATIM_MIN_INTERVAL_MS
+                    HostConcurrencyLimiter.NOMINATIM_HOST_SUFFIX
                 )
             )
             .addInterceptor(RateLimitRetryInterceptor())
+            // Inside the retry loop so retried attempts are spaced too.
+            .addInterceptor(
+                HostRequestSpacer(
+                    HostConcurrencyLimiter.NOMINATIM_HOST_SUFFIX,
+                    HostRequestSpacer.NOMINATIM_MIN_INTERVAL_MS
+                )
+            )
 
     /** Upper bound for one logical call including retries and gate waits. */
     private const val CALL_TIMEOUT_SECONDS = 45L

@@ -65,4 +65,27 @@ class WikipediaPlaceImageResolverTest {
             .first { it.path!!.contains("list=search") }
         assertTrue(searchReq.path!!.contains("srnamespace=0"))
     }
+
+    @Test fun networkFailureAbortsRemainingSteps() = runBlocking {
+        var calls = 0
+        val api = object : WikipediaApi {
+            override suspend fun getPageImage(
+                titles: String, action: String, prop: String, format: String,
+                piprop: String, pithumbsize: Int, redirects: Int
+            ): com.example.autodroid.feature.weather.data.remote.dto.WikipediaResponse {
+                calls++
+                throw java.net.UnknownHostException("offline")
+            }
+
+            override suspend fun searchPages(
+                srsearch: String, action: String, list: String, format: String,
+                srlimit: Int, srnamespace: Int
+            ): com.example.autodroid.feature.weather.data.remote.dto.WikipediaResponse {
+                calls++
+                throw java.net.UnknownHostException("offline")
+            }
+        }
+        assertEquals(null, WikipediaPlaceImageResolver(api, reporter).resolve("Foo", "Bar"))
+        assertEquals(1, calls)
+    }
 }
