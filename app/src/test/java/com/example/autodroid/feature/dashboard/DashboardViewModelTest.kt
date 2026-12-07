@@ -2,6 +2,7 @@ package com.example.autodroid.feature.dashboard
 
 import app.cash.turbine.test
 import com.example.autodroid.core.automotive.DrivingStateManager
+import com.example.autodroid.core.automotive.UnknownSpeedPolicy
 import com.example.autodroid.core.automotive.SettingsManager
 import com.example.autodroid.core.demo.DemoNavigationDestination
 import com.example.autodroid.core.designsystem.Brand
@@ -27,6 +28,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -65,7 +67,7 @@ class DashboardViewModelTest {
 
     private fun TestScope.createViewModel() = DashboardViewModel(
         getTelemetryUseCase = GetTelemetryUseCase(telemetry),
-        drivingStateManager = DrivingStateManager(telemetry, backgroundScope),
+        drivingStateManager = DrivingStateManager(telemetry, backgroundScope, UnknownSpeedPolicy.TREAT_AS_PARKED),
         settingsManager = settingsManager,
         voiceAssistantManager = voiceAssistantManager,
         nowPlayingStore = nowPlayingStore,
@@ -97,6 +99,7 @@ class DashboardViewModelTest {
     @Test
     fun `unknown telemetry stays null instead of zero`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.isDriving.collect {} } // as the screen does
 
         telemetry.emit(VehicleState.NO_DATA)
 
@@ -111,6 +114,7 @@ class DashboardViewModelTest {
     @Test
     fun `is driving only above the speed threshold`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.isDriving.collect {} } // as the screen does
 
         telemetry.emit(VehicleState(speedKmh = DrivingStateManager.DRIVING_SPEED_THRESHOLD_KMH))
         assertFalse(viewModel.isDriving.value)

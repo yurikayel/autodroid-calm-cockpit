@@ -1,6 +1,10 @@
 package com.example.autodroid.di
 
+import android.content.Context
+import android.content.pm.PackageManager
 import com.example.autodroid.BuildConfig
+import com.example.autodroid.core.automotive.UnknownSpeedPolicy
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.autodroid.data.repository.CarTelemetryRepository
 import com.example.autodroid.data.repository.FakeTelemetryRepository
 import com.example.autodroid.data.telemetry.CarPropertyManagerSource
@@ -38,6 +42,15 @@ object TelemetryModule {
         TelemetrySource.FAKE -> fake.get()
         TelemetrySource.CAR -> car.get()
     }
+
+    /** Fail closed on a head unit or with real telemetry; only the phone demo treats unknown speed as parked. */
+    @Provides
+    @Singleton
+    fun provideUnknownSpeedPolicy(@ApplicationContext context: Context): UnknownSpeedPolicy =
+        UnknownSpeedPolicy.select(
+            isAutomotiveDevice = context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE),
+            usesCarTelemetry = selectSource(BuildConfig.USE_CAR_TELEMETRY) == TelemetrySource.CAR
+        )
 }
 
 @Module

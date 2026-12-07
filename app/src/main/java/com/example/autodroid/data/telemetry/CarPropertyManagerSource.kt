@@ -6,8 +6,6 @@ import android.car.hardware.CarPropertyConfig
 import android.car.hardware.CarPropertyValue
 import android.car.hardware.property.CarPropertyManager
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -25,34 +23,34 @@ import javax.inject.Singleton
  */
 @Singleton
 class CarPropertyManagerSource @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val permissionMonitor: CarPermissionMonitor
 ) : VehiclePropertySource {
 
-    override fun observe(signal: VehicleSignal): Flow<Any?> = callbackFlow {
-        val unsubscribe: (() -> Unit)? = if (!hasPermission(signal)) {
+    /** Re-subscribes when the read permission is granted later (see [CarPermissionMonitor.refresh]). */
+    override fun observe(signal: VehicleSignal): Flow<Any?> =
+        gatedByPermission(permissionMonitor.granted(permissionFor(signal))) { read(signal) }
+
+    private fun read(signal: VehicleSignal): Flow<Any?> = callbackFlow {
+        val unsubscribe: (() -> Unit)? = try {
+            CarPropertyBridge.subscribe(context, signal) { trySend(it) }
+        } catch (_: LinkageError) {
+            null // android.car is not on this device: an expected "no data", not a crash.
+        } catch (_: RuntimeException) {
+            // SecurityException, IllegalStateException (car service gone), IllegalArgumentException.
             null
-        } else {
-            try {
-                CarPropertyBridge.subscribe(context, signal) { trySend(it) }
-            } catch (_: LinkageError) {
-                null // android.car is not on this device: an expected "no data", not a crash.
-            } catch (_: RuntimeException) {
-                // SecurityException, IllegalStateException (car service gone), IllegalArgumentException.
-                null
-            }
         }
         if (unsubscribe == null) trySend(null)
         awaitClose { runCatching { unsubscribe?.invoke() } }
     }
 
-    private fun hasPermission(signal: VehicleSignal): Boolean =
-        ContextCompat.checkSelfPermission(context, permissionFor(signal)) == PackageManager.PERMISSION_GRANTED
-
     companion object {
-        /** The read permission CarPropertyManager enforces for each signal. */
+        /**
+         * The read permission CarPropertyManager enforces for each signal. CAR_SPEED and CAR_ENERGY are
+         * runtime (dangerous); CAR_INFO and CAR_POWERTRAIN are normal (granted at install).
+         */
         fun permissionFor(signal: VehicleSignal): String = when (signal) {
             VehicleSignal.SPEED -> "android.car.permission.CAR_SPEED"
-            VehicleSignal.ENGINE_RPM -> "android.car.permission.CAR_ENGINE_DETAILED"
             VehicleSignal.FUEL_LEVEL,
             VehicleSignal.EV_BATTERY_LEVEL -> "android.car.permission.CAR_ENERGY"
             VehicleSignal.FUEL_CAPACITY,
@@ -76,7 +74,6 @@ private object CarPropertyBridge {
 
     private fun propertyId(signal: VehicleSignal): Int = when (signal) {
         VehicleSignal.SPEED -> VehiclePropertyIds.PERF_VEHICLE_SPEED
-        VehicleSignal.ENGINE_RPM -> VehiclePropertyIds.ENGINE_RPM
         VehicleSignal.FUEL_LEVEL -> VehiclePropertyIds.FUEL_LEVEL
         VehicleSignal.FUEL_CAPACITY -> VehiclePropertyIds.INFO_FUEL_CAPACITY
         VehicleSignal.EV_BATTERY_LEVEL -> VehiclePropertyIds.EV_BATTERY_LEVEL

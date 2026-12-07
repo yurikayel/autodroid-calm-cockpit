@@ -2,12 +2,16 @@ package com.example.autodroid.data.telemetry
 
 import kotlinx.coroutines.flow.Flow
 
-/** The vehicle properties the dashboard reads. Units are the VHAL ones (see [CarTelemetryMapper]). */
+/**
+ * The vehicle properties the dashboard reads. Units are the VHAL ones (see [CarTelemetryMapper]).
+ *
+ * ENGINE_RPM is deliberately absent: it needs CAR_ENGINE_DETAILED, which is signature|privileged
+ * (AOSP packages/services/Car/service/AndroidManifest.xml), so a normal app never gets it and
+ * the dashboard shows rpm as "no data".
+ */
 enum class VehicleSignal {
     /** PERF_VEHICLE_SPEED, m/s. */
     SPEED,
-    /** ENGINE_RPM. */
-    ENGINE_RPM,
     /** FUEL_LEVEL, millilitres. */
     FUEL_LEVEL,
     /** INFO_FUEL_CAPACITY, millilitres. */

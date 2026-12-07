@@ -33,20 +33,19 @@ class CarTelemetryRepository @Inject constructor(
     override val vehicleState: StateFlow<VehicleState> = combine(
         combine(
             source.signal(VehicleSignal.SPEED),
-            source.signal(VehicleSignal.ENGINE_RPM),
             source.signal(VehicleSignal.GEAR)
-        ) { speed, rpm, gear -> Triple(speed, rpm, gear) },
+        ) { speed, gear -> speed to gear },
         combine(
             source.signal(VehicleSignal.FUEL_LEVEL),
             source.signal(VehicleSignal.FUEL_CAPACITY),
             source.signal(VehicleSignal.EV_BATTERY_LEVEL),
             source.signal(VehicleSignal.EV_BATTERY_CAPACITY)
         ) { fuel, fuelCap, ev, evCap -> listOf(fuel, fuelCap, ev, evCap) }
-    ) { (speed, rpm, gear), (fuel, fuelCap, ev, evCap) ->
+    ) { (speed, gear), (fuel, fuelCap, ev, evCap) ->
         CarTelemetryMapper.map(
             CarTelemetryMapper.Raw(
                 speedMps = speed,
-                rpm = rpm,
+                rpm = null, // CAR_ENGINE_DETAILED is not grantable to normal apps; see VehicleSignal.
                 fuelMl = fuel,
                 fuelCapacityMl = fuelCap,
                 evBatteryWh = ev,
