@@ -17,7 +17,19 @@ sealed class UiText {
     class StringResource(
         @param:StringRes val resId: Int,
         vararg val args: Any
-    ) : UiText()
+    ) : UiText() {
+        // vararg arrays use identity equality; compare contents so StateFlow's distinct check
+        // and Compose skipping treat two identical resource texts as equal.
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is StringResource) return false
+            return resId == other.resId && args.contentDeepEquals(other.args)
+        }
+
+        override fun hashCode(): Int = 31 * resId + args.contentDeepHashCode()
+
+        override fun toString(): String = "StringResource(resId=$resId, args=${args.contentDeepToString()})"
+    }
 
     /**
      * Resolves the string value securely within a Compose context.
