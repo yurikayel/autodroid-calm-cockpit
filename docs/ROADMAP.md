@@ -4,6 +4,8 @@ This roadmap comes from six read-only reviews of `develop` (as of `430b584`) and
 
 **Goal:** turn AutoDroid from a well-tested proof of concept into a portfolio piece that shows, with evidence, how a real AAOS app is built. That means real platform integration, measured performance, visual regression tests, and a signed release.
 
+It is also the owner's **flagship portfolio piece**, so it should cover as many valuable Android concepts as fit the product naturally, and show senior judgment through ADRs, trade-offs and measured results. [SHOWCASE.md](SHOWCASE.md) maps each concept to its code.
+
 Effort: **S** about a day, **M** a few days, **L** a week or more. Milestones run in order. Items inside a milestone can run in parallel unless they touch the same files.
 
 ## Guiding constraints
@@ -49,6 +51,7 @@ These PRs are split so they can run in parallel where files do not overlap.
 | D | `values-pt-rBR`, `localeConfig`, pseudolocales in debug; make the voice reply locale match TTS. ADR on the i18n scope | M | After C |
 | E | TalkBack pass: `stateDescription`, headings, a live region for voice captions, merged tile descriptions; check 1.3× font scale | M | After C |
 | F | Weather glanceability: use `LocalCarDimens` touch targets and icon sizes | M | After #15 |
+| H | Predictive back animations and an insets polish pass | S | After C |
 
 Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 service code or `CarUxRestrictionsManager`.
 
@@ -63,6 +66,10 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Unit gaps: `VoiceEngines` fakes, pt-BR parser cases, `RadioPlaybackService`, `DrivingStateManager` contract | M | |
 | Renovate with grouped updates, pinning the material3 alpha and the AGP/Kotlin/KSP set | S | |
 | Split CI into parallel jobs and keep an aggregate `build` job, which is the required check | S–M | |
+| Product flavors `demo` / `car` with per-variant Hilt modules, replacing the runtime `USE_CAR_TELEMETRY` flag | M | Shows build variants, source sets and per-variant DI |
+| Turbine for Flow tests and Hilt integration tests (`@HiltAndroidTest`) | S–M | |
+| Gradle configuration cache and build cache | S | Turn on in `gradle.properties` and CI; fix whatever is incompatible |
+| Security hygiene: `network_security_config` (no cleartext), wire up the backup and data-extraction rules, a check for PII in logs | S | |
 
 ## M4: Architecture consolidation
 
@@ -74,6 +81,9 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Slim the hotspots | M | Move voice intents out of `DashboardViewModel`. Continue ADR 0004 for `WeatherViewModel` (524 lines) and `WeatherScreen` (610 lines). |
 | Modularise in three PRs | L | First `:core:designsystem`, then the other `:core:*` modules and a pure-JVM `:domain`, then `:feature:*`. Add Konsist or a module-graph check in CI. |
 | Retroactive ADRs 0006+ | S–M | Single module (superseded), the material3 alpha and `builtInKotlin=false`, fakes over mocks, the Media3 catalog. |
+| Survive process death: `SavedStateHandle` in the ViewModels, plus a test that recreates them | S–M | |
+| Offline-first radio: Room as the single source of truth, plus favourites | M | A classic senior interview topic |
+| Optional: turn the pure-JVM `:domain` into a KMP module | M | Only if a companion app justifies it; record the reasoning in an ADR either way |
 
 ## M5: Performance and observability
 
@@ -105,6 +115,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | README hero | M | A GIF of parked vs moving focus mode, the 3 brands in night mode, the Media Center, and a 60–90 s video. The Roborazzi goldens double as screenshots. |
 | `docs/case-study.md` | M | The problem, the driving-distraction constraints, the multi-agent wave process, the trade-offs, and the benchmark numbers. |
 | Refreshed architecture diagram for the module graph | S | |
+| Keep [SHOWCASE.md](SHOWCASE.md) current: every PR that adds a concept updates its row | S | |
 
 ## Deliberately skipped
 
