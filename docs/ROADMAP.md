@@ -1,0 +1,122 @@
+# AutoDroid roadmap
+
+This roadmap comes from six read-only reviews of `develop` (as of `430b584`) and of open PRs #15 and #16. The reviews covered architecture, the Android Automotive platform, testing, performance and observability, UX and accessibility, and delivery and portfolio. It replaces the "Next steps" list in the README.
+
+**Goal:** turn AutoDroid from a well-tested proof of concept into a portfolio piece that shows, with evidence, how a real AAOS app is built. That means real platform integration, measured performance, visual regression tests, and a signed release.
+
+Effort: **S** about a day, **M** a few days, **L** a week or more. Milestones run in order. Items inside a milestone can run in parallel unless they touch the same files.
+
+## Guiding constraints
+
+- **Driving safety fails closed.** Unknown driving state must be treated as moving on automotive builds.
+- **Freeze windows.** Two changes touch most of the codebase: the package rename and the formatting commit for Detekt/ktlint. Each runs only when no other branch is open.
+- **Golden images after visuals settle.** Record the Roborazzi goldens only after the design-system and i18n work (M2) lands.
+- **One ADR per decision** that a reviewer would question.
+
+---
+
+## M0: Land wave 2 and stabilise CI
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| Fix the fail-open driving state in #16 before merge | S | With real telemetry, speed starts out unknown, so `DrivingStateManager` treats the car as parked. Treat unknown as moving when running on a car. |
+| Check `CAR_ENGINE_DETAILED` (RPM) in #16 | S | It is likely signature or privileged, not dangerous. If so, document RPM as unavailable and stop requesting it. |
+| Merge #15, then #16 | S | Both have CI green. |
+| Cache `~/.m2` in CI and align the Robolectric `sdk` with the docs | S | Fixes the android-all download flake (`MavenArtifactFetcher`). It also matters for Renovate later. |
+| Telemetry lifecycle: change `SharingStarted.Eagerly` to `WhileSubscribed` | S | The 10 Hz telemetry and the `CarPropertyManager` callback currently keep running while the app is in the background. |
+| Repo hygiene | S | Remove `push_prs.ps1` and keep `lobby.md` out of the repo. Prune merged branches and the backup tag. Turn on auto-delete of head branches. Add GitHub topics. |
+
+## M1: Real driving safety (AAOS platform)
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| `CarUxRestrictionsManager` + `CarDrivingStateManager` behind the `DrivingStateManager` seam | M | The UI gets max content items and a no-keyboard flag from the platform. The 5 km/h heuristic becomes the fallback for phones. |
+| Car permission flow (`CAR_SPEED`, `CAR_ENERGY`, `CAR_POWERTRAIN`) with re-subscribe on grant | S–M | Today permissions are checked only once, at subscribe. |
+| Restrict text input and share while driving | S | `MainActivity` declares `distractionOptimized`, so the weather search field and share must follow the restrictions. |
+| ADR: full AAOS app vs Car App Library vs media-only | S | State the Play position honestly: the cockpit is an OEM or sideload demo, and the radio is the Play-shaped surface. |
+| ADR: telemetry repository and the `USE_CAR_TELEMETRY` flag | S | |
+
+## M2: Design system and i18n (wave 3)
+
+These PRs are split so they can run in parallel where files do not overlap.
+
+| PR | Item | Effort | Order |
+| --- | --- | --- | --- |
+| A | Contrast fixes: Harbor light primary is 2.48:1, Northwind dark secondary is 3.72:1. Add a JVM contrast test over all 6 schemes and a dark launch window in `values-night` | S | Can start now |
+| G | Adaptive launcher icon with a monochrome layer; persist the chosen brand in DataStore | S | Can start now |
+| B | Delete the dead weather theme (`WeatherRecommenderTheme`, `Type.kt`, `ThemeCycle`, `ThemePreferences`, `FirstRunThemeSettler`). Move the flyer pastel colors into `ShareWeatherFlyer.kt` | S | After #15 |
+| C | Extract strings from Drive, Radio, the shell, the route timeline and the voice replies, with plurals and unit formats. Keep the English values byte-identical, because tests assert them | M | After #15 and #16 |
+| D | `values-pt-rBR`, `localeConfig`, pseudolocales in debug; make the voice reply locale match TTS. ADR on the i18n scope | M | After C |
+| E | TalkBack pass: `stateDescription`, headings, a live region for voice captions, merged tile descriptions; check 1.3× font scale | M | After C |
+| F | Weather glanceability: use `LocalCarDimens` touch targets and icon sizes | M | After #15 |
+
+Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 service code or `CarUxRestrictionsManager`.
+
+## M3: Quality gates
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| R8 gate in CI: `assembleRelease` + `lintRelease` with a debug-signed release, plus an APK size report | S | Today the keep rules in `proguard-rules.pro` are never exercised. |
+| Lint baseline burn-down | M | 38 of the 61 entries are version nags, which Renovate will cover. Fix the 23 real ones, including the unused `backup_rules` and `data_extraction_rules` that should be wired into the manifest. Then delete the baseline. |
+| Detekt, ktlint (with compose-rules) and Kover through `build-logic` convention plugins | M | The formatting commit needs a freeze window. Start Kover as report-only, then ratchet a coverage floor. |
+| Roborazzi matrix: brand × light/dark × en/pt × font scale × AAOS sizes, with `verifyRoborazzi` in CI | M | Replaces `GaugeCardSnapshotTest`, which captures no image today. |
+| Unit gaps: `VoiceEngines` fakes, pt-BR parser cases, `RadioPlaybackService`, `DrivingStateManager` contract | M | |
+| Renovate with grouped updates, pinning the material3 alpha and the AGP/Kotlin/KSP set | S | |
+| Split CI into parallel jobs and keep an aggregate `build` job, which is the required check | S–M | |
+
+## M4: Architecture consolidation
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| Rename the package `com.example.autodroid` → `io.github.yurikayel.autodroid` | S | Freeze window. Covers sources, the namespace, the Room schema directory and the ProGuard rules. |
+| Move shared infrastructure out of `feature/weather` | M | The shared OkHttp/Json, dispatchers, Clock, CrashReporter and connectivity go to `core/network`, `core/common` and `core/location`. Also fix the dependency-rule violations: designsystem→dashboard, dashboard→weather location, weather→`data.preferences`. |
+| ADR 0005: one error and state contract | M | `Result`/`AppError` + `UiText` across radio and navigation, and one `UiState` per screen. |
+| Slim the hotspots | M | Move voice intents out of `DashboardViewModel`. Continue ADR 0004 for `WeatherViewModel` (524 lines) and `WeatherScreen` (610 lines). |
+| Modularise in three PRs | L | First `:core:designsystem`, then the other `:core:*` modules and a pure-JVM `:domain`, then `:feature:*`. Add Konsist or a module-graph check in CI. |
+| Retroactive ADRs 0006+ | S–M | Single module (superseded), the material3 alpha and `builtInKotlin=false`, fakes over mocks, the Media3 catalog. |
+
+## M5: Performance and observability
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| Observability core | S–M | Timber, StrictMode and LeakCanary in debug, `ReportDrawnWhen` on the first telemetry frame, `androidx.tracing` sections. |
+| Lazy startup | S | `dagger.Lazy<OkHttpClient>`, and schedule WorkManager after the first frame. |
+| Drive-screen recomposition | M | It recomposes whole at 10 Hz today. Fix with lambda readers, `drawWithCache` for `AmbientBackground`, a cached `VoiceOrb` morph and `derivedStateOf` for the integer speed. Use the Compose compiler reports. |
+| `:baselineprofile` + `:macrobenchmark` | L | Measure startup and Drive frame timing, and publish before/after numbers in the README. |
+| APK size | S | Narrow the MapLibre keep rule, add `abiFilters`, drop `material-icons-extended` (only 2 icons are used). |
+| Map and Coil | M | Swap the map style in place instead of `key(darkTheme)`; set explicit Coil cache caps. |
+| Optional crash reporting (ACRA or Sentry) behind `CrashReporter`, off by default | S | |
+
+## M6: Media center, platform proof and release
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| Finish the media integration | M | `automotive_app_desc.xml` (`<uses name="media"/>`), playback resumption, play-from-search, artwork, genre folders, a localized root title. |
+| Voice via the system assistant (media play-from-search); the orb becomes a parked or demo feature | M | |
+| Nightly AAOS AVD job (non-required) | L | Smoke tests for the Hilt graph, nav graph, `RadioPlaybackService` and Room migrations. Add a VHAL property injection recipe. |
+| Release workflow | M | A `v*` tag builds a signed AAB and APK and creates a GitHub Release with generated notes. The keystore lives in secrets and the version comes from the tag. |
+| `docs/THIRD_PARTY.md` and stream licensing | S | Contact Radio Paradise before publishing a public binary. Review the Nominatim and OSRM usage policies. |
+| Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | `main` is 26 commits behind `develop`. |
+
+## M7: Storytelling
+
+| Item | Effort | Notes |
+| --- | --- | --- |
+| README hero | M | A GIF of parked vs moving focus mode, the 3 brands in night mode, the Media Center, and a 60–90 s video. The Roborazzi goldens double as screenshots. |
+| `docs/case-study.md` | M | The problem, the driving-distraction constraints, the multi-agent wave process, the trade-offs, and the benchmark numbers. |
+| Refreshed architecture diagram for the module graph | S | |
+
+## Deliberately skipped
+
+- **Play internal track.** An AAOS app needs Play's automotive review, and the stream licensing is unresolved. A signed GitHub Release gives the same signal.
+- **Firebase / google-services.** It adds setup friction for anyone cloning a portfolio repo.
+
+## Suggested agent waves
+
+| Wave | Content | Parallel-safe? |
+| --- | --- | --- |
+| 2.5 | M0 (the #16 fixes, merges, CI cache, telemetry lifecycle) + PRs A and G | Yes |
+| 3 | M1 (platform) ‖ M2 B–F (design/i18n) | Yes, if file ownership is respected |
+| 4 | M3 gates + M5 observability/startup | Mostly; formatting commit is a freeze |
+| 5 | M4 rename (freeze) → core extraction → modularisation | Sequential |
+| 6 | M5 benchmarks, M6, M7 | Yes |
