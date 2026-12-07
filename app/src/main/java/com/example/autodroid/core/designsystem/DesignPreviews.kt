@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.autodroid.core.voice.VoiceState
 import com.example.autodroid.data.repository.RadioStationCatalog
+import com.example.autodroid.domain.model.Gear
 import com.example.autodroid.domain.model.VehicleState
 import com.example.autodroid.feature.dashboard.DriveScreen
 import com.example.autodroid.feature.dashboard.DrivingStatusPill
@@ -30,7 +31,7 @@ private fun PreviewNorthwindNight() {
                 Text("Northwind")
                 DrivingStatusPill(isDriving = false)
                 SpeedHeroTile(
-                    vehicleState = VehicleState(speedKmh = 0f, rpm = 800f, gear = 0),
+                    vehicleState = VehicleState(speedKmh = 0f, rpm = 800f, gear = Gear.Park),
                     isDriving = false,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -58,7 +59,7 @@ private fun PreviewHarborDayDriving() {
                     vehicleState = VehicleState(
                         speedKmh = 72f,
                         rpm = 2100f,
-                        gear = 4,
+                        gear = Gear.Drive(4),
                         fuelLevelPercent = 62f
                     ),
                     isDriving = true,
@@ -74,7 +75,7 @@ private fun PreviewHarborDayDriving() {
 private fun PreviewSummitPhoneDrive() {
     AutoDroidTheme(brand = Brand.SUMMIT, darkTheme = true, focusMode = false) {
         DriveScreen(
-            vehicleState = VehicleState(speedKmh = 0f, fuelLevelPercent = 85f, gear = 0, rpm = 800f),
+            vehicleState = VehicleState(speedKmh = 0f, fuelLevelPercent = 85f, gear = Gear.Park, rpm = 800f),
             isDriving = false,
             voiceState = VoiceState.IDLE,
             transcript = "",
@@ -92,7 +93,7 @@ private fun PreviewSummitPhoneDrive() {
 private fun PreviewSummitPhoneDriving() {
     AutoDroidTheme(brand = Brand.SUMMIT, darkTheme = true, focusMode = true) {
         DriveScreen(
-            vehicleState = VehicleState(speedKmh = 72f, fuelLevelPercent = 62f, gear = 3),
+            vehicleState = VehicleState(speedKmh = 72f, fuelLevelPercent = 62f, gear = Gear.Drive(3)),
             isDriving = true,
             voiceState = VoiceState.IDLE,
             transcript = "",

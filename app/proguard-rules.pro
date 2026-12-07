@@ -61,3 +61,6 @@
 # MapLibre
 -keep class org.maplibre.** { *; }
 -dontwarn org.maplibre.**
+
+# android.car is provided by the head unit (useLibrary); never bundled.
+-dontwarn android.car.**

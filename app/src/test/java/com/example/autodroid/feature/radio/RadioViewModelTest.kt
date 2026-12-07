@@ -1,6 +1,7 @@
 package com.example.autodroid.feature.radio
 
 import com.example.autodroid.core.automotive.DrivingStateManager
+import com.example.autodroid.core.automotive.UnknownSpeedPolicy
 import com.example.autodroid.core.demo.DemoScenario
 import com.example.autodroid.core.demo.DemoScenarioStore
 import com.example.autodroid.core.media.NowPlayingStore
@@ -42,7 +43,7 @@ class RadioViewModelTest {
             limitBrowsingWhileDriving = LimitBrowsingWhileDrivingUseCase(),
             demoScenarioSource = scenarioStore,
             nowPlayingStore = nowPlayingStore,
-            drivingStateManager = DrivingStateManager(telemetry, backgroundScope)
+            drivingStateManager = DrivingStateManager(telemetry, backgroundScope, UnknownSpeedPolicy.TREAT_AS_PARKED)
         )
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel

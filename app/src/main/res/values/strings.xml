@@ -69,5 +69,14 @@
     <string name="reason_outdoor_mild">Comfortable %1$d°C and mostly dry — great for exploring.</string>
     <string name="reason_indoor_bad_weather">A cosy pick when the weather turns.</string>
     <string name="detail_wikipedia">Open Wikipedia</string>
+
+    <!-- Dashboard: microphone permission for voice commands -->
+    <string name="mic_permission_title">Allow the microphone?</string>
+    <string name="mic_permission_rationale">Voice commands need the microphone to hear you. AutoDroid only listens after you tap the voice button.</string>
+    <string name="mic_permission_allow">Allow</string>
+    <string name="mic_permission_not_now">Not now</string>
+    <string name="mic_permission_denied_title">Microphone is turned off</string>
+    <string name="mic_permission_denied_message">Voice commands are off because microphone access was denied. Turn on the Microphone permission for AutoDroid in Settings.</string>
+    <string name="mic_permission_open_settings">Open settings</string>
 </resources>
 
