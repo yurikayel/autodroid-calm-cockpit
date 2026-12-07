@@ -112,10 +112,7 @@ From Drive, tap the orb or use simulation: *“what is the weather”*, *“weat
 
 ## Next steps
 
-- Real `CarPropertyManager` and `CarUxRestrictionsManager` adapters.
-- Offline cache-first stations (Room).
-- Cold start: baseline profile + `reportFullyDrawn` on an Automotive AVD (release).
-- Voice → vehicle controls with confirmation while moving.
+See the [roadmap](docs/ROADMAP.md): real driving restrictions (`CarUxRestrictionsManager`), design system and pt-BR, quality gates (Roborazzi, Detekt, Kover, R8 in CI), modularisation, Baseline Profiles and a signed release.
 
 ## Contributing
 
