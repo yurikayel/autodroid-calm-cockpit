@@ -38,13 +38,18 @@ data class WeatherUiState(
     val deviceLocation: Location? = null,
     val isDriving: Boolean = false,
     val activeRoute: Route? = null,
-    val routeForecast: RouteWeatherForecast? = null
+    val routeForecast: RouteWeatherForecast? = null,
+    val shareInProgress: Boolean = false
 ) {
     /** Convenience accessor for detail mode; null on [WeatherDestination.Home]. */
     val selectedLocation: Location?
         get() = (destination as? WeatherDestination.Detail)?.location
 
     val isSearching: Boolean get() = search is SearchUiState.Loading
+
+    /** Detail is showing a forecast with at least one day, so there is something to share. */
+    val canShare: Boolean
+        get() = selectedLocation != null && forecast?.dailyForecasts?.isNotEmpty() == true
 
     val searchResults: List<Location>
         get() = when (val current = search) {
@@ -87,7 +92,8 @@ fun WeatherUiState.toHome(): WeatherUiState = copy(
         MapHopProfile.CACHED
     ) ?: MapCameraPosition.DEFAULT,
     mapPin = null,
-    mapTapFetch = FetchStatus.Idle
+    mapTapFetch = FetchStatus.Idle,
+    shareInProgress = false
 )
 
 /** Attaches [error] to the search lane while keeping any previous hits visible. */

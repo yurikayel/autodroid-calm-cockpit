@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,15 +61,18 @@ internal fun WeekSummarySection(
         horizontalArrangement = Arrangement.spacedBy(DetailLayout.DayButtonSpacing)
     ) {
         forecast.dailyForecasts.forEachIndexed { index, day ->
-            WeekDayButton(
-                day = day,
-                dayIndex = index,
-                selected = index == selectedDayIndex,
-                onClick = { onDaySelected(index) },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
+            // Days are date-aligned since wave 1, so the date is a stable identity.
+            key(day.date) {
+                WeekDayButton(
+                    day = day,
+                    dayIndex = index,
+                    selected = index == selectedDayIndex,
+                    onClick = { onDaySelected(index) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
         }
     }
 }
