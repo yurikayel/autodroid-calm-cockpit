@@ -104,7 +104,23 @@ Prefer an **Automotive AVD** in landscape for the Calm Cockpit layout. Debug bui
 
 ## Screenshots
 
-Screenshots and a short demo video will be added after the design-system pass (dark mode, contrast, app icon). Planned shots: landscape Drive parked vs. moving (focus mode), phone Drive while moving, radio station detail, and the weather route view.
+### Landscape cockpit (`NavigationRail`)
+
+| Parked | Moving · focus mode |
+| --- | --- |
+| <img src="docs/img/50-drive-parked-land.png" alt="Drive screen parked in landscape with navigation rail, 0 km/h speed arc, energy ring, and now playing bar" width="100%"> | <img src="docs/img/51-drive-moving-land.png" alt="Drive screen while moving in focus mode at 80 km/h with secondary tiles collapsed" width="100%"> |
+
+**Night mode (Summit · negative polarity)**
+
+<img src="docs/img/34-drive-night-rail.png" alt="Drive screen in dark night mode with Summit amber theme and navigation rail" width="75%">
+
+### Compact / phone & driving restrictions
+
+| Drive (parked) | Radio (capped while moving) |
+| --- | --- |
+| <img src="docs/img/43-phone-drive-parked.png" alt="Phone portrait Drive screen parked with Northwind theme, 85 percent energy, and now playing bar" width="320"> | <img src="docs/img/12-radio.png" alt="Radio stations list capped at 4 items while driving with a 4 more when parked footer" width="320"> |
+
+A short demo video and weather-route screenshots are tracked in the [roadmap](docs/ROADMAP.md).
 
 ## Voice (weather demo)
 
