@@ -1,8 +1,10 @@
 package com.example.autodroid.feature.radio
 
+import com.example.autodroid.core.permissions.rememberNotificationPermissionGate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.autodroid.core.designsystem.AutoIcons
 import com.example.autodroid.core.designsystem.LocalCarDimens
+import com.example.autodroid.core.media.PlaybackState
 import com.example.autodroid.core.designsystem.isWideLayout
 
 @Composable
@@ -44,7 +51,25 @@ fun RadioDetailRoute(
     )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    RadioDetailScreen(uiState = uiState, onRetry = viewModel::load, onBack = onBack)
+    // Asks for POST_NOTIFICATIONS before the first playback (Media3 notification); never blocks it.
+    val beforePlayback = rememberNotificationPermissionGate()
+    RadioDetailScreen(
+        uiState = uiState,
+        onRetry = viewModel::load,
+        onBack = onBack,
+        onPlayPause = {
+            beforePlayback()
+            viewModel.onPlayPause()
+        },
+        onNext = {
+            beforePlayback()
+            viewModel.onNext()
+        },
+        onPrevious = {
+            beforePlayback()
+            viewModel.onPrevious()
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,7 +77,10 @@ fun RadioDetailRoute(
 fun RadioDetailScreen(
     uiState: RadioDetailUiState,
     onRetry: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onPlayPause: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onPrevious: () -> Unit = {}
 ) {
     val dimens = LocalCarDimens.current
     val showTopBar = !isWideLayout()
@@ -151,17 +179,13 @@ fun RadioDetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = "Now playing",
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
+                        PlaybackStatus(uiState.playback)
+                        PlaybackControls(
+                            playback = uiState.playback,
+                            onPlayPause = onPlayPause,
+                            onNext = onNext,
+                            onPrevious = onPrevious
+                        )
                         if (!showTopBar) {
                             Spacer(modifier = Modifier.height(8.dp))
                             BackButton(onBack)
@@ -180,5 +204,63 @@ private fun BackButton(onBack: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
     ) {
         Text("Back to stations", color = MaterialTheme.colorScheme.onSecondary)
+    }
+}
+
+@Composable
+private fun PlaybackStatus(playback: PlaybackState) {
+    val (label, isError) = when (playback) {
+        PlaybackState.Playing -> "Now playing" to false
+        PlaybackState.Buffering -> "Buffering…" to false
+        PlaybackState.Paused -> "Paused" to false
+        PlaybackState.Idle -> "Press play to listen" to false
+        is PlaybackState.Error -> playback.reason.toUserMessage() to true
+    }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (isError) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        }
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            }
+        )
+    }
+}
+
+@Composable
+private fun PlaybackControls(
+    playback: PlaybackState,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit
+) {
+    val dimens = LocalCarDimens.current
+    val active = playback is PlaybackState.Playing || playback is PlaybackState.Buffering
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onPrevious, modifier = Modifier.size(dimens.touchTarget)) {
+            Icon(AutoIcons.SkipPrevious, contentDescription = "Previous station")
+        }
+        FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(dimens.touchTarget + 16.dp)) {
+            Icon(
+                imageVector = if (active) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = if (active) "Pause" else "Play"
+            )
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(dimens.touchTarget)) {
+            Icon(AutoIcons.SkipNext, contentDescription = "Next station")
+        }
     }
 }

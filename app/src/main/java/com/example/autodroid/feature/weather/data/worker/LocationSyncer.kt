@@ -2,6 +2,7 @@ package com.example.autodroid.feature.weather.data.worker
 
 import com.example.autodroid.feature.weather.data.local.dao.WeatherDao
 import com.example.autodroid.feature.weather.data.mapper.toDomain
+import com.example.autodroid.feature.weather.data.repository.isTransient
 import com.example.autodroid.feature.weather.domain.model.AppError
 import com.example.autodroid.feature.weather.domain.model.Result
 import com.example.autodroid.feature.weather.domain.repository.WeatherRepository
@@ -21,22 +22,39 @@ import kotlin.time.Duration.Companion.milliseconds
  * Open-Meteo calls every 6 hours.
  *
  * Refreshes run in small concurrent chunks with a short delay between batches to reduce
- * Open-Meteo rate-limit pressure.
+ * Open-Meteo rate-limit pressure. One failing city never aborts the others.
  */
 class LocationSyncer @Inject constructor(
     private val repository: WeatherRepository,
     private val weatherDao: WeatherDao
 ) {
 
+    /** Aggregate result of one sync pass. */
+    enum class Outcome {
+        /** Every selected city refreshed (or was already fresh). */
+        SUCCESS,
+
+        /**
+         * At least one city failed with a transient error (offline, timeout, 429, 5xx).
+         * Retrying soon is worthwhile; cities that succeeded are TTL-skipped on the retry.
+         */
+        RETRY,
+
+        /**
+         * Only permanent errors (404, other 4xx, parse failures). Retrying cannot help, so the
+         * run is reported as done and the next periodic run tries again.
+         */
+        PERMANENT_FAILURE
+    }
+
     /**
      * Refreshes viewed cities plus a bounded set of oldest unviewed prefetch rows,
      * in chunks of [CHUNK_SIZE].
-     * @return true only when every selected city's refresh succeeded.
      */
-    suspend fun syncAllLocations(): Boolean {
+    suspend fun syncAllLocations(): Outcome {
         val cached = weatherDao.getAllLocations()
         if (cached.isEmpty()) {
-            return true
+            return Outcome.SUCCESS
         }
         val viewed = cached.filter { it.lastViewedAt > 0L }
         val unviewed = cached
@@ -45,7 +63,7 @@ class LocationSyncer @Inject constructor(
             .take(MAX_UNVIEWED_SYNC)
         val locations = viewed + unviewed
 
-        val results = mutableListOf<Result<Unit, AppError>>()
+        val errors = mutableListOf<AppError>()
         locations.chunked(CHUNK_SIZE).forEachIndexed { batchIndex, chunk ->
             if (batchIndex > 0) {
                 delay(BATCH_STAGGER_MS.milliseconds)
@@ -54,11 +72,15 @@ class LocationSyncer @Inject constructor(
                 val batchResults = chunk.map { locationEntity ->
                     async { repository.refreshForecast(locationEntity.toDomain()) }
                 }.awaitAll()
-                results += batchResults
+                batchResults.filterIsInstance<Result.Error<AppError>>().mapTo(errors) { it.error }
             }
         }
 
-        return results.all { it is Result.Success }
+        return when {
+            errors.isEmpty() -> Outcome.SUCCESS
+            errors.any { it.isTransient() } -> Outcome.RETRY
+            else -> Outcome.PERMANENT_FAILURE
+        }
     }
 
     private companion object {
@@ -67,4 +89,3 @@ class LocationSyncer @Inject constructor(
         const val MAX_UNVIEWED_SYNC = 16
     }
 }
-

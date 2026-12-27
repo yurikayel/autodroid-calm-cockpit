@@ -61,14 +61,18 @@ interface ActivityScorer {
 class SurfScorer @Inject constructor() : ActivityScorer {
     override val activityType = RecommendedActivity.SURFING
 
-    /** Only where marine data (or geography) says the city has sea access. */
+    /**
+     * Only with sea access AND a known wave height for the day. Unknown waves (marine data
+     * missing) make the activity not applicable rather than guessing, so it can never outrank
+     * other activities on an unverifiable day and the reason never cites a fabricated wave size.
+     */
     override fun isApplicable(context: ActivityContext): Boolean =
-        context.location.hasSeaAccess
+        context.location.hasSeaAccess && context.day.waveHeightMax != null
 
     /** Rewards rideable waves, light wind, and warm air. */
     override fun score(context: ActivityContext): RankedActivity {
         val day = context.day
-        val wave = day.waveHeightMax ?: 0.0
+        val wave = day.waveHeightMax ?: 0.0 // unreachable via ranking: isApplicable requires it
         var score = SURF_BASE_SCORE
 
         when {
@@ -115,7 +119,7 @@ class SkiScorer @Inject constructor() : ActivityScorer {
         if (day.snowfallSum >= SKI_SNOW_IDEAL_MIN) score += 50
         else if (day.snowfallSum > 0.0) score += 25
 
-        if (day.avgTemp < SKI_TEMP_FREEZING_MAX) score += 30
+        if (day.avgTemp <= SKI_TEMP_FREEZING_MAX) score += 30
         if (day.avgTemp > SKI_TEMP_MELTING_MIN) score -= 40
 
         return RankedActivity(

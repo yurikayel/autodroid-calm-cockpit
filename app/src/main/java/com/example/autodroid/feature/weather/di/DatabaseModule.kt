@@ -2,7 +2,9 @@ package com.example.autodroid.feature.weather.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.autodroid.feature.weather.data.local.RoomWeatherTransactionRunner
 import com.example.autodroid.feature.weather.data.local.WeatherDatabase
+import com.example.autodroid.feature.weather.data.local.WeatherTransactionRunner
 import com.example.autodroid.feature.weather.data.local.dao.WeatherDao
 import dagger.Module
 import dagger.Provides
@@ -45,6 +47,13 @@ object DatabaseModule {
     @Provides
     fun provideWeatherDao(database: WeatherDatabase): WeatherDao {
         return database.weatherDao()
+    }
+
+    /** Room-backed transaction seam used by the weather collaborators. */
+    @Provides
+    @Singleton
+    fun provideWeatherTransactionRunner(database: WeatherDatabase): WeatherTransactionRunner {
+        return RoomWeatherTransactionRunner(database)
     }
 }
 

@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.autodroid.core.automotive.DrivingStateManager
 import com.example.autodroid.core.demo.DemoScenario
-import com.example.autodroid.core.demo.DemoScenarioStore
+import com.example.autodroid.core.demo.DemoScenarioSource
+import com.example.autodroid.core.media.NowPlayingStore
 import com.example.autodroid.domain.model.RadioStation
 import com.example.autodroid.domain.usecase.GetRadioStationsUseCase
 import com.example.autodroid.domain.usecase.LimitBrowsingWhileDrivingUseCase
@@ -29,7 +30,8 @@ sealed interface RadioUiState {
 class RadioViewModel @Inject constructor(
     private val getRadioStations: GetRadioStationsUseCase,
     private val limitBrowsingWhileDriving: LimitBrowsingWhileDrivingUseCase,
-    private val demoScenarioStore: DemoScenarioStore,
+    private val demoScenarioSource: DemoScenarioSource,
+    private val nowPlayingStore: NowPlayingStore,
     drivingStateManager: DrivingStateManager
 ) : ViewModel() {
 
@@ -41,7 +43,7 @@ class RadioViewModel @Inject constructor(
             when {
                 result == null -> RadioUiState.Loading
                 result.isFailure -> RadioUiState.Error(
-                    result.exceptionOrNull()?.message ?: "Unknown error"
+                    result.exceptionOrNull().let { it?.toRadioUserMessage() ?: UNKNOWN_ERROR }
                 )
                 else -> {
                     val stations = result.getOrThrow()
@@ -55,7 +57,9 @@ class RadioViewModel @Inject constructor(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RadioUiState.Loading)
 
-    val demoScenario: StateFlow<DemoScenario> = demoScenarioStore.scenario
+    /** True only in builds that ship the demo scenario selector (debug). */
+    val demoControlsAvailable: Boolean = demoScenarioSource.isAvailable
+    val demoScenario: StateFlow<DemoScenario> = demoScenarioSource.scenario
 
     init {
         loadStations()
@@ -65,12 +69,19 @@ class RadioViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             loadResult.value = null
-            loadResult.value = getRadioStations()
+            val result = getRadioStations()
+            result.onSuccess { nowPlayingStore.setStations(it) }
+            loadResult.value = result
         }
     }
 
     fun selectDemoScenario(scenario: DemoScenario) {
-        demoScenarioStore.select(scenario)
+        if (!demoControlsAvailable) return
+        demoScenarioSource.select(scenario)
         loadStations()
+    }
+
+    private companion object {
+        const val UNKNOWN_ERROR = "Something went wrong loading radio stations. Please try again."
     }
 }

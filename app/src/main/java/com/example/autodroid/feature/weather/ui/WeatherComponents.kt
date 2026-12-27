@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.DownhillSkiing
@@ -40,7 +37,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,8 +50,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,7 +58,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import coil.request.ImageRequest
 import com.example.autodroid.R
-import com.example.autodroid.feature.weather.data.preferences.ThemeMode
+import com.example.autodroid.core.designsystem.LocalCarDimens
 import com.example.autodroid.feature.weather.domain.model.RecommendedActivity
 
 /** Maps an activity to its representative Material icon. Shared across home and detail. */
@@ -319,8 +313,8 @@ internal fun CustomSearchBar(
 
 
 /**
- * First row of sheet chrome: city label + theme toggle on home; back, city, Wikipedia,
- * share, and theme on detail. Home places this below the sheet edge. Detail overlays it on
+ * First row of sheet chrome: search on home; back, city, Wikipedia and share on detail.
+ * While [isDriving] the back button grows to the car touch-target size used by the dashboard. Home places this below the sheet edge. Detail overlays it on
  * the city hero ([overlayOnHero]) so it does not consume a separate vertical block.
  */
 @Composable
@@ -330,7 +324,6 @@ internal fun WeatherSheetHeader(
     canShare: Boolean,
     shareInProgress: Boolean,
     sheetFullyExpanded: Boolean,
-    onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     searchQuery: String = "",
@@ -340,8 +333,11 @@ internal fun WeatherSheetHeader(
     wikipediaUrl: String? = null,
     onOpenWikipedia: (String) -> Unit = {},
     overlayOnHero: Boolean = false,
+    isDriving: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val touchTarget = LocalCarDimens.current.touchTarget
+    val drivingTarget = if (isDriving) Modifier.size(touchTarget) else Modifier
     val contentColor = if (overlayOnHero) Color.White else LocalContentColor.current
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Row(
@@ -356,7 +352,7 @@ internal fun WeatherSheetHeader(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (inDetail) {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = drivingTarget) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.detail_back)
@@ -384,10 +380,9 @@ internal fun WeatherSheetHeader(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (inDetail) {
+                if (inDetail && wikipediaUrl != null) {
                     IconButton(
-                        onClick = { wikipediaUrl?.let(onOpenWikipedia) },
-                        enabled = wikipediaUrl != null
+                        onClick = { onOpenWikipedia(wikipediaUrl) }
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_wikipedia),
@@ -403,55 +398,7 @@ internal fun WeatherSheetHeader(
                         )
                     }
                 }
-                ThemeToggleControl(
-                    themeMode = LocalThemeMode.current,
-                    onToggleTheme = onToggleTheme
-                )
             }
         }
     }
 }
-
-/** Header control that advances Light → Dark → Cycle. Cycle shows a labeled pill. */
-@Composable
-private fun ThemeToggleControl(
-    themeMode: ThemeMode,
-    onToggleTheme: () -> Unit
-) {
-    if (themeMode == ThemeMode.CYCLE) {
-        CycleThemePill(onClick = onToggleTheme)
-        return
-    }
-    val isDark = themeMode == ThemeMode.DARK
-    val icon = if (isDark) Icons.Filled.DarkMode else Icons.Filled.LightMode
-    val descriptionRes = if (isDark) {
-        R.string.theme_switch_to_cycle
-    } else {
-        R.string.theme_switch_to_dark
-    }
-    IconButton(onClick = onToggleTheme) {
-        Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
-    }
-}
-
-/** Rounded CYCLE chip using Material 3 selected/on-surface colors and a primary outline. */
-@Composable
-private fun CycleThemePill(onClick: () -> Unit) {
-    val description = stringResource(R.string.theme_switch_to_light)
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-        modifier = Modifier.semantics { contentDescription = description }
-    ) {
-        Text(
-            text = stringResource(R.string.theme_cycle_label),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-

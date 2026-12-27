@@ -1,24 +1,20 @@
 package com.example.autodroid.feature.weather.ui
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.media.MediaScannerConnection
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -28,16 +24,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.autodroid.R
 import com.example.autodroid.feature.weather.domain.model.DailyForecast
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.RankedActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -63,7 +61,7 @@ internal fun ShareWeatherCapture(
     val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
     var laidOut by remember { mutableIntStateOf(0) }
-    var finished by remember { mutableIntStateOf(0) }
+    val currentOnComplete by rememberUpdatedState(onComplete)
 
     // Transparent dialog gives the card a real window to measure/draw into before capture.
     Dialog(
@@ -96,45 +94,53 @@ internal fun ShareWeatherCapture(
         }
     }
 
-    LaunchedEffect(laidOut) {
-        if (laidOut == 0 || finished > 0) return@LaunchedEffect
-        // Let Compose finish recording into the graphics layer.
-        delay(64.milliseconds)
-        val outcome = try {
-            val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
-            withContext(ioDispatcher) {
-                shareWeatherBitmap(context, bitmap, location.name)
-            }
+    // Keyed on Unit so later layout passes cannot restart (and strand) the capture. The whole
+    // capture is time-boxed, PNG work runs on [ioDispatcher], and [onComplete] always fires.
+    LaunchedEffect(Unit) {
+        var outcome = ShareWeatherOutcome(shared = false)
+        try {
+            outcome = withTimeoutOrNull(SHARE_CAPTURE_TIMEOUT_MS.milliseconds) {
+                snapshotFlow { laidOut }.first { it > 0 }
+                // Let Compose finish recording into the graphics layer.
+                delay(64.milliseconds)
+                val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
+                val prepared = withContext(ioDispatcher) {
+                    prepareShareImage(context, bitmap, location.name)
+                }
+                prepared?.let {
+                    startShareChooser(context, it.file, location.name)
+                    ShareWeatherOutcome(shared = true, savedToDownloads = it.savedToDownloads)
+                }
+            } ?: ShareWeatherOutcome(shared = false)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
-            ShareWeatherOutcome(shared = false)
+            outcome = ShareWeatherOutcome(shared = false)
+        } finally {
+            currentOnComplete(outcome)
         }
-        finished = 1
-        onComplete(outcome)
     }
 }
 
+/** Cached PNG ready for the share sheet, plus whether a Downloads copy was written. */
+internal class PreparedShareImage(val file: File, val savedToDownloads: Boolean)
+
 /**
- * Writes [bitmap] to cache and opens [Intent.ACTION_SEND] with `image/png` via FileProvider.
- * Also copies the same image into Downloads when possible; a Downloads failure does not
- * prevent sharing.
+ * Blocking file work for a share: writes [bitmap] to the cache for FileProvider and copies it
+ * into Downloads when possible (a Downloads failure does not prevent sharing). Call off the
+ * main thread. Returns null when the cache PNG cannot be written.
  */
-/**
- * Writes [bitmap] to cache and opens [Intent.ACTION_SEND] with `image/png` via FileProvider.
- * Also copies the same image into Downloads when possible; a Downloads failure does not
- * prevent sharing.
- */
-internal fun shareWeatherBitmap(context: Context, bitmap: Bitmap, cityName: String): ShareWeatherOutcome {
+internal fun prepareShareImage(context: Context, bitmap: Bitmap, cityName: String): PreparedShareImage? {
     return try {
-        val file = writeSharePng(context, bitmap) ?: return ShareWeatherOutcome(shared = false)
+        val file = writeSharePng(context, bitmap) ?: return null
         val savedToDownloads = saveBitmapToDownloads(
             context,
             bitmap,
             buildDownloadsFileName(cityName)
         )
-        startShareChooser(context, file, cityName)
-        ShareWeatherOutcome(shared = true, savedToDownloads = savedToDownloads)
+        PreparedShareImage(file, savedToDownloads)
     } catch (_: Exception) {
-        ShareWeatherOutcome(shared = false)
+        null
     }
 }
 
@@ -164,25 +170,18 @@ private fun startShareChooser(context: Context, file: File, cityName: String) {
 }
 
 /**
- * Saves [bitmap] into the public Downloads folder.
- * Uses MediaStore on Android Q+ (no storage permission). On older APIs writes directly
- * when [Manifest.permission.WRITE_EXTERNAL_STORAGE] is already granted.
+ * Saves [bitmap] into the public Downloads folder through MediaStore (API 29+, which is the
+ * app's minSdk, so no storage permission is needed).
  */
 internal fun saveBitmapToDownloads(context: Context, bitmap: Bitmap, fileName: String): Boolean {
     return try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveBitmapToDownloadsMediaStore(context, bitmap, fileName)
-        } else {
-            saveBitmapToDownloadsLegacy(context, bitmap, fileName)
-        }
+        saveBitmapToDownloadsMediaStore(context, bitmap, fileName)
     } catch (_: Exception) {
         false
     }
 }
 
-/** Writes into MediaStore Downloads on API 29+ without a storage permission. */
-@RequiresApi(Build.VERSION_CODES.Q)
-@SuppressLint("NewApi")
+/** Writes into MediaStore Downloads without a storage permission. */
 private fun saveBitmapToDownloadsMediaStore(
     context: Context,
     bitmap: Bitmap,
@@ -216,36 +215,6 @@ private fun saveBitmapToDownloadsMediaStore(
     return success
 }
 
-/** Pre-Q fallback: writes the PNG under public Downloads when write permission is already granted. */
-@Suppress("DEPRECATION")
-private fun saveBitmapToDownloadsLegacy(
-    context: Context,
-    bitmap: Bitmap,
-    fileName: String
-): Boolean {
-    val hasWrite = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.WRITE_EXTERNAL_STORAGE
-    ) == PackageManager.PERMISSION_GRANTED
-    val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    val ready = hasWrite && (downloads.exists() || downloads.mkdirs())
-    if (!ready) return false
-
-    val file = File(downloads, fileName)
-    val wrote = FileOutputStream(file).use { out ->
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-    }
-    if (wrote) {
-        MediaScannerConnection.scanFile(
-            context,
-            arrayOf(file.absolutePath),
-            arrayOf("image/png"),
-            null
-        )
-    }
-    return wrote
-}
-
 /** Builds `AutoDroid_{city}_{yyyy-MM-dd}.png` for Downloads and share cache files. */
 internal fun buildDownloadsFileName(cityName: String, date: Date = Date()): String {
     val city = sanitizeCityForFilename(cityName)
@@ -262,3 +231,5 @@ internal fun sanitizeCityForFilename(cityName: String): String {
     return sanitized.ifEmpty { "City" }
 }
 
+/** Capture budget; the ViewModel watchdog is longer and only catches a capture that never ran. */
+private const val SHARE_CAPTURE_TIMEOUT_MS = 10_000

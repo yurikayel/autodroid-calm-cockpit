@@ -32,12 +32,14 @@ fun LocationEntity.toDomain(): Location {
  * Maps the Domain [Location] to the Room [LocationEntity] model.
  * Prepares the location for persistent offline storage.
  *
- * @param lastUpdated Timestamp of the last successful network synchronization. Defaults to current system time.
+ * @param lastUpdated Timestamp of the last successful network synchronization. Required: callers
+ *   pass their injected `java.time.Clock` time so tests stay deterministic and a row is never
+ *   stamped with an implicit wall-clock value.
  * @param lastViewedAt Timestamp of the last explicit user selection. Defaults to 0 (never viewed).
  * @return The database entity representation of this location.
  */
 fun Location.toEntity(
-    lastUpdated: Long = System.currentTimeMillis(),
+    lastUpdated: Long,
     lastViewedAt: Long = 0L,
     placeMetadataUpdatedAt: Long = 0L
 ): LocationEntity {

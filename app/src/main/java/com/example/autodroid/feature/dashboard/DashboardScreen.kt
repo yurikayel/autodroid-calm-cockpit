@@ -1,6 +1,32 @@
 package com.example.autodroid.feature.dashboard
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.autodroid.R
+import com.example.autodroid.core.navigation.NextManeuver
+import com.example.autodroid.core.navigation.Route
+import com.example.autodroid.core.permissions.rememberNotificationPermissionGate
+import com.example.autodroid.core.voice.VoiceError
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,11 +42,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,14 +71,58 @@ fun DashboardRoute(
     val isDriving by viewModel.isDriving.collectAsStateWithLifecycle()
     val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
     val transcript by viewModel.voiceTranscript.collectAsStateWithLifecycle()
+    val voiceError by viewModel.voiceError.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
+    val activeRoute by viewModel.activeRoute.collectAsStateWithLifecycle()
+    val nextManeuver by viewModel.nextManeuver.collectAsStateWithLifecycle()
+    val micPrompt by viewModel.micPrompt.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.navEvents.collect { event ->
-            when (event) {
-                DashboardNavEvent.Weather,
-                DashboardNavEvent.WeatherRoute -> onNavigateToWeather()
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnNavigateToWeather by rememberUpdatedState(onNavigateToWeather)
+    fun showMicRationale() = activity?.let {
+        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
+    } == true
+
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.onMicPermissionResult(granted, showMicRationale())
+    }
+    val beforePlayback = rememberNotificationPermissionGate()
+
+    // One-shot events; collected only while visible, buffered by the ViewModel's channels meanwhile.
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch {
+                viewModel.navEvents.collect { event ->
+                    when (event) {
+                        DashboardNavEvent.Weather,
+                        DashboardNavEvent.WeatherRoute -> currentOnNavigateToWeather()
+                    }
+                }
             }
+            viewModel.permissionRequests.collect { request ->
+                when (request) {
+                    DashboardPermissionRequest.RecordAudio -> micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+        }
+    }
+
+    // Picks up a grant made in system settings after "Open settings".
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onMicPermissionChecked(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+        onPauseOrDispose { }
+    }
+
+    // Recognition errors are shown briefly, then cleared.
+    LaunchedEffect(voiceError) {
+        if (voiceError != null && micPrompt == null) {
+            delay(VOICE_ERROR_VISIBLE_MS)
+            viewModel.clearVoiceError()
         }
     }
 
@@ -66,10 +132,81 @@ fun DashboardRoute(
         voiceState = voiceState,
         transcript = transcript,
         nowPlaying = nowPlaying,
-        onVoiceCommand = { viewModel.triggerVoiceCommand(isLongPress = false) },
+        onVoiceCommand = { viewModel.triggerVoiceCommand(showMicRationale = showMicRationale()) },
         onVoiceCommandLong = { viewModel.triggerVoiceCommand(isLongPress = true) },
-        onPreviousStation = viewModel::previousStation,
-        onNextStation = viewModel::nextStation
+        onPreviousStation = {
+            beforePlayback()
+            viewModel.previousStation()
+        },
+        onNextStation = {
+            beforePlayback()
+            viewModel.nextStation()
+        },
+        voiceError = voiceError,
+        activeRoute = activeRoute,
+        nextManeuver = nextManeuver,
+        onStopNavigation = viewModel::stopNavigation
+    )
+
+    micPrompt?.let { prompt ->
+        MicPermissionDialog(
+            prompt = prompt,
+            onConfirm = {
+                when (prompt) {
+                    MicPermissionPrompt.RATIONALE -> viewModel.onMicRationaleAccepted()
+                    MicPermissionPrompt.OPEN_SETTINGS -> {
+                        viewModel.onOpenAppSettings()
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            },
+            onDismiss = viewModel::onMicPromptDismissed
+        )
+    }
+}
+
+private const val VOICE_ERROR_VISIBLE_MS = 4_000L
+
+@Composable
+fun MicPermissionDialog(
+    prompt: MicPermissionPrompt,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val rationale = prompt == MicPermissionPrompt.RATIONALE
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (rationale) R.string.mic_permission_title else R.string.mic_permission_denied_title
+                )
+            )
+        },
+        text = {
+            Text(
+                stringResource(
+                    if (rationale) R.string.mic_permission_rationale else R.string.mic_permission_denied_message
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    stringResource(
+                        if (rationale) R.string.mic_permission_allow else R.string.mic_permission_open_settings
+                    )
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.mic_permission_not_now)) }
+        }
     )
 }
 
@@ -83,15 +220,23 @@ fun DriveScreen(
     onVoiceCommand: () -> Unit,
     onVoiceCommandLong: () -> Unit,
     onPreviousStation: () -> Unit,
-    onNextStation: () -> Unit
+    onNextStation: () -> Unit,
+    voiceError: VoiceError? = null,
+    activeRoute: Route? = null,
+    nextManeuver: NextManeuver? = null,
+    onStopNavigation: () -> Unit = {}
 ) {
     val brand = LocalBrand.current
+    val navigationTile: (@Composable (Modifier) -> Unit)? = activeRoute?.let { route ->
+        { modifier -> NavigationTile(route, nextManeuver, onStopNavigation, modifier) }
+    }
+    val caption = voiceError?.message ?: transcript.takeIf { voiceState != VoiceState.IDLE && it.isNotBlank() }
     val dimens = LocalCarDimens.current
     val wide = isWideLayout()
 
     AmbientBackground(
         brand = brand,
-        speedKmh = vehicleState.speedKmh,
+        speedKmh = vehicleState.speedKmh ?: 0f,
         focusMode = isDriving
     ) {
         Box(
@@ -102,6 +247,7 @@ fun DriveScreen(
         ) {
             if (wide) {
                 WideDriveLayout(
+                    navigationTile = navigationTile,
                     vehicleState = vehicleState,
                     isDriving = isDriving,
                     nowPlaying = nowPlaying,
@@ -113,6 +259,7 @@ fun DriveScreen(
                 )
             } else {
                 CompactDriveLayout(
+                    navigationTile = navigationTile,
                     brandName = brand.displayName,
                     vehicleState = vehicleState,
                     isDriving = isDriving,
@@ -127,7 +274,7 @@ fun DriveScreen(
 
             // Sit above the bottom media + orb row (touchTarget + gap).
             AnimatedVisibility(
-                visible = voiceState != VoiceState.IDLE && transcript.isNotBlank(),
+                visible = caption != null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = dimens.touchTarget + dimens.bentoGap + 24.dp)
@@ -138,7 +285,7 @@ fun DriveScreen(
                     tonalElevation = 4.dp
                 ) {
                     Text(
-                        text = transcript,
+                        text = caption.orEmpty(),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -150,6 +297,7 @@ fun DriveScreen(
 
 @Composable
 private fun WideDriveLayout(
+    navigationTile: (@Composable (Modifier) -> Unit)?,
     vehicleState: VehicleState,
     isDriving: Boolean,
     nowPlaying: RadioStation,
@@ -174,6 +322,7 @@ private fun WideDriveLayout(
             verticalArrangement = Arrangement.spacedBy(dimens.bentoGap)
         ) {
             DrivingStatusPill(isDriving = isDriving)
+            navigationTile?.invoke(Modifier.fillMaxWidth())
             AnimatedVisibility(visible = !isDriving, enter = fadeIn(), exit = fadeOut()) {
                 EnergyTile(
                     fuelPercent = vehicleState.fuelLevelPercent,
@@ -207,6 +356,7 @@ private fun WideDriveLayout(
 
 @Composable
 private fun CompactDriveLayout(
+    navigationTile: (@Composable (Modifier) -> Unit)?,
     brandName: String,
     vehicleState: VehicleState,
     isDriving: Boolean,
@@ -241,6 +391,7 @@ private fun CompactDriveLayout(
             }
             DrivingStatusPill(isDriving = isDriving)
         }
+        navigationTile?.invoke(Modifier.fillMaxWidth())
         SpeedHeroTile(
             vehicleState = vehicleState,
             isDriving = isDriving,
@@ -275,28 +426,6 @@ private fun CompactDriveLayout(
                 onLongClick = onVoiceCommandLong,
                 size = dimens.touchTarget
             )
-        }
-    }
-}
-
-/** Kept for existing Compose snapshot tests. */
-@Composable
-fun GaugeCard(title: String, value: String, unit: String, modifier: Modifier = Modifier) {
-    Card(
-        shape = CircleShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        modifier = modifier.size(200.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(text = title, style = MaterialTheme.typography.labelLarge)
-            Text(text = value, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.secondary)
-            Text(text = unit, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

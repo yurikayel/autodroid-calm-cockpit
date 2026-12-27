@@ -57,7 +57,8 @@ object NearbyCities {
         val destLat = Math.toRadians(lat2)
         val chord = sin(dLat / 2) * sin(dLat / 2) +
             cos(originLat) * cos(destLat) * sin(dLon / 2) * sin(dLon / 2)
-        return EARTH_RADIUS_KM * 2 * atan2(sqrt(chord), sqrt(1 - chord))
+        val clamped = chord.coerceIn(0.0, 1.0)
+        return EARTH_RADIUS_KM * 2 * atan2(sqrt(clamped), sqrt(1 - clamped))
     }
 
     private const val EARTH_RADIUS_KM = 6371.0

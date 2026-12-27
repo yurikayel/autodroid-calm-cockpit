@@ -4,7 +4,6 @@ package com.example.autodroid.feature.weather.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,12 +35,9 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +56,8 @@ import com.example.autodroid.R
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.util.WikipediaUrls
 import com.example.autodroid.feature.weather.ui.map.WeatherMapSection
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Entry point for the weather recommendation feature.
@@ -69,8 +66,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun WeatherScreen(
     viewModel: WeatherViewModel,
-    isDarkTheme: Boolean = false,
-    onToggleTheme: () -> Unit = {}
+    isDarkTheme: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     WeatherScreenContent(
@@ -83,8 +79,10 @@ fun WeatherScreen(
         onRefresh = viewModel::refresh,
         onCurrentLocationClick = viewModel::onCurrentLocationClick,
         onLocationPermissionResult = viewModel::onLocationPermissionResult,
-        isDarkTheme = isDarkTheme,
-        onToggleTheme = onToggleTheme
+        onShare = viewModel::onShareRequested,
+        onShareFinished = viewModel::onShareFinished,
+        shareOutcomes = viewModel.shareOutcomes,
+        isDarkTheme = isDarkTheme
     )
 }
 
@@ -110,34 +108,32 @@ fun WeatherScreenContent(
     onMapTapped: (Double, Double) -> Unit = { _, _ -> },
     onCurrentLocationClick: () -> Unit = {},
     onLocationPermissionResult: (Boolean) -> Unit = {},
-    isDarkTheme: Boolean = false,
-    onToggleTheme: () -> Unit = {}
+    onShare: () -> Unit = {},
+    onShareFinished: (ShareWeatherOutcome) -> Unit = {},
+    shareOutcomes: Flow<ShareWeatherOutcome> = emptyFlow(),
+    isDarkTheme: Boolean = false
 ) {
     val inDetail = uiState.destination is WeatherDestination.Detail
-    val canShare = inDetail &&
-        uiState.forecast != null &&
-        uiState.forecast.dailyForecasts.isNotEmpty()
-    val context = LocalContext.current
+    // Share opens a chooser and Wikipedia a browser: both are hidden while driving.
+    val canShare = inDetail && uiState.canShare && !uiState.isDriving
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    var shareInProgress by remember { mutableStateOf(false) }
     val shareFailedMessage = stringResource(R.string.share_weather_failed)
     val shareSavedMessage = stringResource(R.string.share_weather_saved_downloads)
     val shareSaveFailedMessage = stringResource(R.string.share_weather_save_failed)
 
-    val writeStorageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        // Proceed either way — share must not depend on Downloads permission.
-        shareInProgress = true
-    }
-
     RequestLocationPermissionEffect(onLocationPermissionResult)
 
-    // Leaving detail (e.g. back while a permission dialog was up) must cancel a pending share;
-    // otherwise the stranded flag would auto-trigger a capture on the next city opened.
-    LaunchedEffect(inDetail) {
-        if (!inDetail) shareInProgress = false
+    LaunchedEffect(shareOutcomes) {
+        shareOutcomes.collect { outcome ->
+            snackbarHostState.showSnackbar(
+                shareOutcomeMessage(
+                    outcome = outcome,
+                    failed = shareFailedMessage,
+                    saved = shareSavedMessage,
+                    saveFailed = shareSaveFailedMessage
+                )
+            )
+        }
     }
 
     // Map draws edge-to-edge under the status bar; the sheet adds status-bar padding only when
@@ -156,17 +152,9 @@ fun WeatherScreenContent(
             uiState = uiState,
             inDetail = inDetail,
             canShare = canShare,
-            shareInProgress = shareInProgress,
             isDarkTheme = isDarkTheme,
-            onToggleTheme = onToggleTheme,
             onBack = onBack,
-            onShare = {
-                if (needsLegacyWritePermission(context)) {
-                    writeStorageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                } else {
-                    shareInProgress = true
-                }
-            },
+            onShare = onShare,
             onMapTapped = onMapTapped,
             onQueryChanged = onQueryChanged,
             onLocationSelected = onLocationSelected,
@@ -177,23 +165,7 @@ fun WeatherScreenContent(
         )
     }
 
-    PendingShareCapture(
-        shareInProgress = shareInProgress,
-        uiState = uiState,
-        onFinished = { outcome ->
-            shareInProgress = false
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    shareOutcomeMessage(
-                        outcome = outcome,
-                        failed = shareFailedMessage,
-                        saved = shareSavedMessage,
-                        saveFailed = shareSaveFailedMessage
-                    )
-                )
-            }
-        }
-    )
+    PendingShareCapture(uiState = uiState, onFinished = onShareFinished)
 }
 
 /** Requests fine/coarse location on first composition, or reports an already-granted grant. */
@@ -224,13 +196,12 @@ private fun RequestLocationPermissionEffect(onLocationPermissionResult: (Boolean
 /** Renders the offscreen flyer capture when share is in progress and detail data exists. */
 @Composable
 private fun PendingShareCapture(
-    shareInProgress: Boolean,
     uiState: WeatherUiState,
     onFinished: (ShareWeatherOutcome) -> Unit
 ) {
     val location = uiState.selectedLocation
     val forecast = uiState.forecast
-    if (shareInProgress && location != null && forecast != null) {
+    if (uiState.shareInProgress && location != null && forecast != null) {
         ShareWeatherCapture(
             location = location,
             days = forecast.dailyForecasts,
@@ -253,9 +224,7 @@ private fun MapBottomSheetScaffold(
     uiState: WeatherUiState,
     inDetail: Boolean,
     canShare: Boolean,
-    shareInProgress: Boolean,
     isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onMapTapped: (Double, Double) -> Unit,
@@ -284,7 +253,14 @@ private fun MapBottomSheetScaffold(
     val sheetFullyExpanded = !inDetail && sheetState.currentValue == SheetValue.Expanded
     val sheetPeeked = sheetState.currentValue == SheetValue.PartiallyExpanded
     val uriHandler = LocalUriHandler.current
-    val wikipediaUrl = WikipediaUrls.articleUrl(uiState.selectedLocation?.name)
+    val selectedName = uiState.selectedLocation?.name
+    // Browser hand-off is a distraction while driving, so no Wikipedia link then.
+    val wikipediaUrl = remember(selectedName, uiState.isDriving) {
+        if (uiState.isDriving) null else WikipediaUrls.articleUrl(selectedName)
+    }
+    val onOpenWikipedia = remember(uriHandler) {
+        { url: String -> runCatching { uriHandler.openUri(url) }; Unit }
+    }
 
     // Snap to the destination peek (40% home / 60% detail) without waiting for a drag.
     LaunchedEffect(inDetail) {
@@ -321,14 +297,12 @@ private fun MapBottomSheetScaffold(
                 inDetail = inDetail,
                 peekHeight = peekHeight,
                 canShare = canShare,
-                shareInProgress = shareInProgress,
                 sheetFullyExpanded = sheetFullyExpanded,
                 sheetPeeked = sheetPeeked,
                 wikipediaUrl = wikipediaUrl,
-                onToggleTheme = onToggleTheme,
                 onBack = onBack,
                 onShare = onShare,
-                onOpenWikipedia = { url -> runCatching { uriHandler.openUri(url) } },
+                onOpenWikipedia = onOpenWikipedia,
                 onQueryChanged = onQueryChanged,
                 onLocationSelected = onLocationSelected,
                 onDaySelected = onDaySelected,
@@ -340,7 +314,8 @@ private fun MapBottomSheetScaffold(
         SheetMapPane(
             uiState = uiState,
             mapHeight = mapHeight,
-            interactive = !sheetFullyExpanded,
+            // Pan/zoom and tap-to-search are browsing; lock the map while driving.
+            interactive = !sheetFullyExpanded && !uiState.isDriving,
             isDarkTheme = isDarkTheme,
             onMapTapped = onMapTapped
         )
@@ -392,11 +367,9 @@ private fun SheetBodyCrossfade(
     inDetail: Boolean,
     peekHeight: Dp,
     canShare: Boolean,
-    shareInProgress: Boolean,
     sheetFullyExpanded: Boolean,
     sheetPeeked: Boolean,
     wikipediaUrl: String?,
-    onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onOpenWikipedia: (String) -> Unit,
@@ -417,9 +390,7 @@ private fun SheetBodyCrossfade(
                 uiState = uiState,
                 peekHeight = peekHeight,
                 canShare = canShare,
-                shareInProgress = shareInProgress,
                 wikipediaUrl = wikipediaUrl,
-                onToggleTheme = onToggleTheme,
                 onBack = onBack,
                 onShare = onShare,
                 onOpenWikipedia = onOpenWikipedia,
@@ -429,10 +400,8 @@ private fun SheetBodyCrossfade(
             HomeSheetBody(
                 uiState = uiState,
                 canShare = canShare,
-                shareInProgress = shareInProgress,
                 sheetFullyExpanded = sheetFullyExpanded,
                 sheetPeeked = sheetPeeked,
-                onToggleTheme = onToggleTheme,
                 onBack = onBack,
                 onShare = onShare,
                 onQueryChanged = onQueryChanged,
@@ -450,9 +419,7 @@ private fun DetailSheetBody(
     uiState: WeatherUiState,
     peekHeight: Dp,
     canShare: Boolean,
-    shareInProgress: Boolean,
     wikipediaUrl: String?,
-    onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onOpenWikipedia: (String) -> Unit,
@@ -469,10 +436,10 @@ private fun DetailSheetBody(
                 title = uiState.selectedLocation?.name.orEmpty(),
                 inDetail = true,
                 canShare = canShare,
-                shareInProgress = shareInProgress,
+                shareInProgress = uiState.shareInProgress,
                 sheetFullyExpanded = false,
                 overlayOnHero = true,
-                onToggleTheme = onToggleTheme,
+                isDriving = uiState.isDriving,
                 onBack = onBack,
                 onShare = onShare,
                 wikipediaUrl = wikipediaUrl,
@@ -491,10 +458,8 @@ private fun DetailSheetBody(
 private fun HomeSheetBody(
     uiState: WeatherUiState,
     canShare: Boolean,
-    shareInProgress: Boolean,
     sheetFullyExpanded: Boolean,
     sheetPeeked: Boolean,
-    onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onQueryChanged: (String) -> Unit,
@@ -507,9 +472,9 @@ private fun HomeSheetBody(
             title = "",
             inDetail = false,
             canShare = canShare,
-            shareInProgress = shareInProgress,
+            shareInProgress = uiState.shareInProgress,
             sheetFullyExpanded = sheetFullyExpanded,
-            onToggleTheme = onToggleTheme,
+            isDriving = uiState.isDriving,
             onBack = onBack,
             onShare = onShare,
             searchQuery = uiState.query,
@@ -566,15 +531,6 @@ private fun rememberSheetMapHeight(
 /** Sheet top Y plus corner overlap; expanded sheet (offset ~0) leaves only the leftover. */
 internal fun mapLayoutHeightPx(sheetOffsetPx: Float, cornerOverlapPx: Float): Float =
     sheetOffsetPx.coerceAtLeast(0f) + cornerOverlapPx.coerceAtLeast(0f)
-
-/** True on API 28 and below when WRITE_EXTERNAL_STORAGE is still missing. */
-private fun needsLegacyWritePermission(context: android.content.Context): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return false
-    return ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.WRITE_EXTERNAL_STORAGE
-    ) != PackageManager.PERMISSION_GRANTED
-}
 
 /** True when fine or coarse location permission is already granted. */
 private fun hasLocationPermission(context: android.content.Context): Boolean {

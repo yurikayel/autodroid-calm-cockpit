@@ -18,7 +18,8 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Forecasts for the candidates are fetched concurrently and best-effort — a city that fails to load
  * (e.g. while offline) is simply dropped from the results rather than failing the whole feed.
- * Results are cached in-memory for [TopPicksCache] TTL to avoid repeated cold-start bursts.
+ * Results are cached in-memory per requested count for [TopPicksCache] TTL; an empty (all-failed)
+ * result is never cached.
  */
 class GetTopPicksUseCase @Inject constructor(
     private val repository: WeatherRepository,
@@ -30,11 +31,11 @@ class GetTopPicksUseCase @Inject constructor(
     /** Returns cached picks, or fetches a fresh weighted sample when forced or stale. */
     suspend operator fun invoke(count: Int = DEFAULT_COUNT, forceRefresh: Boolean = false): List<TopPick> {
         if (!forceRefresh) {
-            topPicksCache.getIfFresh()?.let { return it }
+            topPicksCache.getIfFresh(count)?.let { return it }
         }
 
         val picks = fetchTopPicks(count)
-        topPicksCache.put(picks)
+        topPicksCache.put(count, picks)
         return picks
     }
 

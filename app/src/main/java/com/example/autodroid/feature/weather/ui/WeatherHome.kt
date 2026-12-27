@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,8 @@ import com.example.autodroid.R
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.TopPick
 import com.example.autodroid.feature.weather.ui.util.asUiText
+import com.example.autodroid.feature.weather.ui.util.regionSubtitle
+import com.example.autodroid.feature.weather.ui.util.uiDisplayName
 import com.example.autodroid.feature.weather.ui.util.weatherCodeDescription
 import com.example.autodroid.feature.weather.ui.util.weatherCodeIcon
 import kotlin.math.roundToInt
@@ -97,7 +100,18 @@ internal fun HomeContent(
     val pullToRefreshState = rememberPullToRefreshState()
     var selectedHomeTabIndex by remember { mutableIntStateOf(0) }
     // Material3 1.3.x PullToRefreshBox has no `enabled`; use Modifier.pullToRefresh instead.
-    val canPullToRefresh = sheetPeeked && scrollState.value == 0
+    // Same driving rules as the dashboard: no pull-to-refresh, no result browsing, short lists.
+    val canPullToRefresh = sheetPeeked && scrollState.value == 0 && !uiState.isDriving
+    val homeErrors = remember(uiState.search, uiState.mapTapFetch, uiState.topPicksFetch) {
+        uiState.homeLaneErrors()
+    }
+    val searchResults = remember(uiState.search) { uiState.searchResults.distinctBy { it.id } }
+    val showSearchResults = searchResults.isNotEmpty() && !uiState.isDriving
+    val displayLimit = if (uiState.isDriving) MAX_ITEMS_WHILE_DRIVING else Int.MAX_VALUE
+    val topPicks = remember(uiState.topPicks, displayLimit) { uiState.topPicks.take(displayLimit) }
+    val recentHistory = remember(uiState.recentHistory, displayLimit) {
+        uiState.recentHistory.take(displayLimit)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -121,7 +135,7 @@ internal fun HomeContent(
             )
 
 
-            uiState.homeLaneErrors().forEach { error ->
+            homeErrors.forEach { error ->
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.error_prefix, error.asString()),
@@ -130,25 +144,24 @@ internal fun HomeContent(
                 )
             }
 
-            AnimatedVisibility(visible = uiState.searchResults.isNotEmpty()) {
+            AnimatedVisibility(visible = showSearchResults) {
                 SearchResultsList(
-                    results = uiState.searchResults,
+                    results = searchResults,
                     onLocationSelected = onLocationSelected
                 )
             }
 
-            if (uiState.searchResults.isEmpty() && uiState.routeForecast != null) {
+            if (!showSearchResults && uiState.routeForecast != null) {
                 RouteWeatherTimeline(forecast = uiState.routeForecast)
             }
 
-            if (uiState.searchResults.isEmpty() && uiState.routeForecast == null) {
-                val displayLimit = if (uiState.isDriving) MAX_ITEMS_WHILE_DRIVING else Int.MAX_VALUE
+            if (!showSearchResults && uiState.routeForecast == null) {
                 HomeFeedTabs(
                     selectedTabIndex = selectedHomeTabIndex,
                     onTabSelected = { selectedHomeTabIndex = it },
-                    topPicks = uiState.topPicks.take(displayLimit),
+                    topPicks = topPicks,
                     isLoadingTopPicks = uiState.isLoadingTopPicks,
-                    recentHistory = uiState.recentHistory.take(displayLimit),
+                    recentHistory = recentHistory,
                     onLocationSelected = onLocationSelected
                 )
             }
@@ -243,12 +256,12 @@ private fun SearchResultsList(
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        items(results) { location ->
+        items(results, key = { it.id }) { location ->
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = {
                     Text(
-                        stringResource(R.string.location_result_format, location.displayName),
+                        stringResource(R.string.location_result_format, location.uiDisplayName()),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
@@ -419,7 +432,9 @@ private fun TopPicksSection(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     topPicks.forEach { pick ->
-                        TopPickCard(pick = pick, onClick = { onLocationSelected(pick.location) })
+                        key(pick.location.id) {
+                            TopPickCard(pick = pick, onClick = { onLocationSelected(pick.location) })
+                        }
                     }
                 }
             }
@@ -467,9 +482,7 @@ private fun RowScope.TopPickCardCopy(pick: TopPick, contentColor: Color, iconTin
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        val subtitle = listOfNotNull(pick.location.admin1, pick.location.country)
-            .filter { it.isNotBlank() }
-            .joinToString(", ")
+        val subtitle = pick.location.regionSubtitle()
         if (subtitle.isNotEmpty()) {
             Spacer(Modifier.height(2.dp))
             Text(
@@ -536,7 +549,9 @@ private fun HistorySection(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         history.forEach { location ->
-            HistoryCard(location = location, onClick = { onLocationSelected(location) })
+            key(location.id) {
+                HistoryCard(location = location, onClick = { onLocationSelected(location) })
+            }
         }
     }
 }
@@ -544,7 +559,7 @@ private fun HistorySection(
 /** History row using [PlaceImageCard] with city name and region only. */
 @Composable
 private fun HistoryCard(location: Location, onClick: () -> Unit) {
-    val openAgainCd = stringResource(R.string.home_history_item_cd, location.displayName)
+    val openAgainCd = stringResource(R.string.home_history_item_cd, location.uiDisplayName())
     PlaceImageCard(
         imageUrl = location.imageUrl,
         cityName = location.name,
@@ -566,9 +581,7 @@ private fun HistoryCard(location: Location, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val subtitle = listOfNotNull(location.admin1, location.country)
-                .filter { it.isNotBlank() }
-                .joinToString(", ")
+            val subtitle = location.regionSubtitle()
             if (subtitle.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(

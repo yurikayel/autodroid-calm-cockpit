@@ -8,10 +8,12 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 
 /**
  * Background worker responsible for keeping cached weather forecasts up to date.
- * Executes periodically via WorkManager to fetch the latest data for all saved locations.
+ * Scheduled every 6 hours by [WeatherSyncScheduler]; dependencies come from the Hilt
+ * singleton graph through [SyncWorkerEntryPoint], so the default WorkManager factory works.
  */
 class SyncWorker(
     appContext: Context,
@@ -28,25 +30,37 @@ class SyncWorker(
         fun crashReporter(): CrashReporter
     }
 
-    /** Syncs all Room cities; retries the work if any refresh fails or throws. */
+    /**
+     * Syncs all Room cities. Transient failures retry with WorkManager's exponential backoff,
+     * at most [MAX_RUN_ATTEMPTS] times per period; permanent failures never retry.
+     */
     override suspend fun doWork(): Result {
-        return try {
-            val entryPoint = EntryPointAccessors.fromApplication(
-                applicationContext,
-                SyncWorkerEntryPoint::class.java
-            )
-            if (entryPoint.locationSyncer().syncAllLocations()) {
-                Result.success()
-            } else {
-                Result.retry()
-            }
+        val entryPoint = EntryPointAccessors.fromApplication(
+            applicationContext,
+            SyncWorkerEntryPoint::class.java
+        )
+        val outcome = try {
+            entryPoint.locationSyncer().syncAllLocations()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            EntryPointAccessors.fromApplication(
-                applicationContext,
-                SyncWorkerEntryPoint::class.java
-            ).crashReporter().recordException(e, "SyncWorker failed")
-            Result.retry()
+            entryPoint.crashReporter().recordException(e, "SyncWorker failed")
+            LocationSyncer.Outcome.RETRY
         }
+        return resultFor(outcome, runAttemptCount)
+    }
+
+    companion object {
+        /** Attempts per period (first run + retries) before giving up until the next period. */
+        const val MAX_RUN_ATTEMPTS = 3
+
+        /** Maps a sync [outcome] to a WorkManager result, capping retries by [runAttemptCount]. */
+        internal fun resultFor(outcome: LocationSyncer.Outcome, runAttemptCount: Int): Result =
+            when (outcome) {
+                LocationSyncer.Outcome.SUCCESS -> Result.success()
+                LocationSyncer.Outcome.PERMANENT_FAILURE -> Result.failure()
+                LocationSyncer.Outcome.RETRY ->
+                    if (runAttemptCount + 1 >= MAX_RUN_ATTEMPTS) Result.failure() else Result.retry()
+            }
     }
 }
-

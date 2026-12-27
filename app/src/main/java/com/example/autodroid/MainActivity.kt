@@ -29,6 +29,7 @@ import com.example.autodroid.core.designsystem.AutoDroidTheme
 import com.example.autodroid.core.designsystem.AutoIcons
 import com.example.autodroid.core.designsystem.LocalCarDimens
 import com.example.autodroid.core.designsystem.isWideLayout
+import com.example.autodroid.data.telemetry.CarPermissionMonitor
 import com.example.autodroid.feature.dashboard.DashboardRoute
 import com.example.autodroid.feature.radio.RadioDetailRoute
 import com.example.autodroid.feature.radio.RadioRoute
@@ -57,6 +58,15 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var drivingStateManager: DrivingStateManager
+
+    @Inject
+    lateinit var carPermissionMonitor: CarPermissionMonitor
+
+    override fun onResume() {
+        super.onResume()
+        // A car permission granted in Settings takes effect without restarting the app.
+        carPermissionMonitor.refresh()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

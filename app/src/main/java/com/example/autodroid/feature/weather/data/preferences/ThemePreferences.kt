@@ -2,6 +2,7 @@ package com.example.autodroid.feature.weather.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -95,17 +96,41 @@ class ThemePreferences @Inject constructor(
      * lock cannot be overwritten by a later GPS fix.
      */
     suspend fun setThemeMode(mode: ThemeMode, source: ThemeSource = ThemeSource.USER) {
-        context.themeDataStore.edit { prefs ->
-            prefs[KEY_THEME_MODE] = mode.storageValue()
-            prefs[KEY_THEME_SOURCE] = source.storageValue()
-        }
+        context.themeDataStore.edit { prefs -> prefs.writeTheme(mode, source) }
     }
 
-    /** Advances Light → Dark → Cycle → Light, persisting Cycle as automatic. */
-    suspend fun advanceThemeMode(current: ThemeMode?) {
-        val next = current.nextToggleMode()
-        setThemeMode(next, next.sourceWhenSelected())
+    /**
+     * Advances Light → Dark → Cycle → Light from the **stored** mode, persisting Cycle as
+     * automatic. Read and write happen inside one DataStore `edit` transaction, so two quick
+     * taps (or a tap racing first-run settling) cannot both advance from the same stale value.
+     *
+     * @return the mode that was written.
+     */
+    suspend fun advanceThemeMode(): ThemeMode {
+        var written = ThemeMode.CYCLE
+        context.themeDataStore.edit { prefs ->
+            val next = prefs.storedThemeMode().nextToggleMode()
+            prefs.writeTheme(next, next.sourceWhenSelected())
+            written = next
+        }
+        return written
     }
+
+    /**
+     * Atomic compare-and-set: [decide] sees the stored mode/source and returns what to write,
+     * or null to leave preferences untouched. Runs inside one DataStore `edit` transaction.
+     */
+    internal suspend fun updateAtomically(decide: (ThemeMode?, ThemeSource?) -> FirstRunThemeWrite?) {
+        context.themeDataStore.edit { prefs ->
+            val write = decide(prefs.storedThemeMode(), prefs.storedThemeSource()) ?: return@edit
+            prefs.writeTheme(write.mode, write.source)
+        }
+    }
+}
+
+private fun MutablePreferences.writeTheme(mode: ThemeMode, source: ThemeSource) {
+    this[KEY_THEME_MODE] = mode.storageValue()
+    this[KEY_THEME_SOURCE] = source.storageValue()
 }
 
 /** Storage token for a [ThemeMode]. */

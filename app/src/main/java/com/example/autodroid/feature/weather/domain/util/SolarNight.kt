@@ -11,7 +11,7 @@ import kotlin.math.sin
 /**
  * Day/night helpers for Cycle theme resolution.
  *
- * Location-aware [isNightAt] uses solar elevation at lat/lng (below the horizon = night),
+ * Location-aware [isNightAt] uses solar elevation at lat/lng (below the horizon incl. refraction, −0.833°, = night),
  * so it follows the place's local sunrise/sunset rather than the device time zone.
  * [isNightByLocalClock] is the fallback when GPS is not available (19:00–06:00).
  */
@@ -19,6 +19,9 @@ object SolarNight {
 
     const val CLOCK_NIGHT_START_HOUR = 19
     const val CLOCK_NIGHT_END_HOUR = 6
+
+    /** Sun centre elevation at sunrise/sunset: 34' refraction + 16' solar radius. */
+    const val SUNRISE_SUNSET_ELEVATION_DEG = -0.833
 
     /** Night if local hour is before 06:00 or at/after 19:00. */
     fun isNightByLocalClock(dateTime: ZonedDateTime): Boolean {
@@ -28,7 +31,7 @@ object SolarNight {
 
     /** Night when the sun is below the horizon at [latitude]/[longitude] for [instant]. */
     fun isNightAt(latitude: Double, longitude: Double, instant: Instant): Boolean =
-        solarElevationDegrees(latitude, longitude, instant) < 0.0
+        solarElevationDegrees(latitude, longitude, instant) < SUNRISE_SUNSET_ELEVATION_DEG
 
     /**
      * Solar night when both coordinates are present; otherwise local-clock 19:00–06:00.

@@ -1,0 +1,2099 @@
+[
+ {
+  "countryCode": "AR",
+  "name": "Buenos Aires",
+  "admin1": "Ciudad Autónoma de Buenos Aires",
+  "latitude": -34.6037,
+  "longitude": -58.3816,
+  "population": 3075646,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Córdoba",
+  "admin1": "Córdoba",
+  "latitude": -31.4201,
+  "longitude": -64.1888,
+  "population": 1391000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Rosario",
+  "admin1": "Santa Fe",
+  "latitude": -32.9442,
+  "longitude": -60.6505,
+  "population": 1276000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "AR",
+  "name": "La Plata",
+  "admin1": "Buenos Aires",
+  "latitude": -34.9214,
+  "longitude": -57.9545,
+  "population": 772618,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Mar del Plata",
+  "admin1": "Buenos Aires",
+  "latitude": -38.0055,
+  "longitude": -57.5426,
+  "population": 614350,
+  "isCapital": false
+ },
+ {
+  "countryCode": "AR",
+  "name": "San Miguel de Tucumán",
+  "admin1": "Tucumán",
+  "latitude": -26.8083,
+  "longitude": -65.2176,
+  "population": 548866,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Salta",
+  "admin1": "Salta",
+  "latitude": -24.7821,
+  "longitude": -65.4232,
+  "population": 535303,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Santa Fe",
+  "admin1": "Santa Fe",
+  "latitude": -31.6333,
+  "longitude": -60.7,
+  "population": 391231,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Neuquén",
+  "admin1": "Neuquén",
+  "latitude": -38.9516,
+  "longitude": -68.0591,
+  "population": 231198,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "Mendoza",
+  "admin1": "Mendoza",
+  "latitude": -32.8895,
+  "longitude": -68.8458,
+  "population": 115000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AR",
+  "name": "San Carlos de Bariloche",
+  "admin1": "Río Negro",
+  "latitude": -41.1335,
+  "longitude": -71.3103,
+  "population": 135755,
+  "isCapital": false
+ },
+ {
+  "countryCode": "AR",
+  "name": "Ushuaia",
+  "admin1": "Tierra del Fuego",
+  "latitude": -54.8019,
+  "longitude": -68.303,
+  "population": 82615,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Canberra",
+  "admin1": "Australian Capital Territory",
+  "latitude": -35.2809,
+  "longitude": 149.13,
+  "population": 456692,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Sydney",
+  "admin1": "New South Wales",
+  "latitude": -33.8688,
+  "longitude": 151.2093,
+  "population": 5312000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Melbourne",
+  "admin1": "Victoria",
+  "latitude": -37.8136,
+  "longitude": 144.9631,
+  "population": 5078000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Brisbane",
+  "admin1": "Queensland",
+  "latitude": -27.4698,
+  "longitude": 153.0251,
+  "population": 2568000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Perth",
+  "admin1": "Western Australia",
+  "latitude": -31.9505,
+  "longitude": 115.8605,
+  "population": 2125000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Adelaide",
+  "admin1": "South Australia",
+  "latitude": -34.9285,
+  "longitude": 138.6007,
+  "population": 1376000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Hobart",
+  "admin1": "Tasmania",
+  "latitude": -42.8821,
+  "longitude": 147.3272,
+  "population": 247000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Darwin",
+  "admin1": "Northern Territory",
+  "latitude": -12.4634,
+  "longitude": 130.8456,
+  "population": 147000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "AU",
+  "name": "Gold Coast",
+  "admin1": "Queensland",
+  "latitude": -28.0167,
+  "longitude": 153.4,
+  "population": 679000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "AU",
+  "name": "Cairns",
+  "admin1": "Queensland",
+  "latitude": -16.9186,
+  "longitude": 145.7781,
+  "population": 153000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "BR",
+  "name": "Brasília",
+  "admin1": "Distrito Federal",
+  "latitude": -15.7939,
+  "longitude": -47.8828,
+  "population": 2817068,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "São Paulo",
+  "admin1": "São Paulo",
+  "latitude": -23.5505,
+  "longitude": -46.6333,
+  "population": 11451245,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Rio de Janeiro",
+  "admin1": "Rio de Janeiro",
+  "latitude": -22.9068,
+  "longitude": -43.1729,
+  "population": 6211423,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Fortaleza",
+  "admin1": "Ceará",
+  "latitude": -3.7319,
+  "longitude": -38.5267,
+  "population": 2428678,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Salvador",
+  "admin1": "Bahia",
+  "latitude": -12.9777,
+  "longitude": -38.5016,
+  "population": 2418005,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Belo Horizonte",
+  "admin1": "Minas Gerais",
+  "latitude": -19.9167,
+  "longitude": -43.9345,
+  "population": 2315560,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Manaus",
+  "admin1": "Amazonas",
+  "latitude": -3.119,
+  "longitude": -60.0217,
+  "population": 2063547,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Curitiba",
+  "admin1": "Paraná",
+  "latitude": -25.4284,
+  "longitude": -49.2733,
+  "population": 1773718,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Recife",
+  "admin1": "Pernambuco",
+  "latitude": -8.0476,
+  "longitude": -34.877,
+  "population": 1488920,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Goiânia",
+  "admin1": "Goiás",
+  "latitude": -16.6869,
+  "longitude": -49.2648,
+  "population": 1437237,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Porto Alegre",
+  "admin1": "Rio Grande do Sul",
+  "latitude": -30.0346,
+  "longitude": -51.2177,
+  "population": 1332570,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Belém",
+  "admin1": "Pará",
+  "latitude": -1.4558,
+  "longitude": -48.4902,
+  "population": 1303403,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Natal",
+  "admin1": "Rio Grande do Norte",
+  "latitude": -5.7945,
+  "longitude": -35.211,
+  "population": 751300,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Florianópolis",
+  "admin1": "Santa Catarina",
+  "latitude": -27.5949,
+  "longitude": -48.5482,
+  "population": 537211,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Vitória",
+  "admin1": "Espírito Santo",
+  "latitude": -20.3155,
+  "longitude": -40.3128,
+  "population": 322869,
+  "isCapital": true
+ },
+ {
+  "countryCode": "BR",
+  "name": "Campinas",
+  "admin1": "São Paulo",
+  "latitude": -22.9099,
+  "longitude": -47.0626,
+  "population": 1139047,
+  "isCapital": false
+ },
+ {
+  "countryCode": "BR",
+  "name": "Joinville",
+  "admin1": "Santa Catarina",
+  "latitude": -26.3045,
+  "longitude": -48.8487,
+  "population": 616317,
+  "isCapital": false
+ },
+ {
+  "countryCode": "BR",
+  "name": "Londrina",
+  "admin1": "Paraná",
+  "latitude": -23.3045,
+  "longitude": -51.1696,
+  "population": 555965,
+  "isCapital": false
+ },
+ {
+  "countryCode": "CH",
+  "name": "Bern",
+  "admin1": "Bern",
+  "latitude": 46.948,
+  "longitude": 7.4474,
+  "population": 134591,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Zürich",
+  "admin1": "Zürich",
+  "latitude": 47.3769,
+  "longitude": 8.5417,
+  "population": 421878,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Geneva",
+  "admin1": "Geneva",
+  "latitude": 46.2044,
+  "longitude": 6.1432,
+  "population": 203856,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Basel",
+  "admin1": "Basel-Stadt",
+  "latitude": 47.5596,
+  "longitude": 7.5886,
+  "population": 173863,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Lausanne",
+  "admin1": "Vaud",
+  "latitude": 46.5197,
+  "longitude": 6.6323,
+  "population": 139111,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Lucerne",
+  "admin1": "Lucerne",
+  "latitude": 47.0502,
+  "longitude": 8.3093,
+  "population": 82620,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "St. Gallen",
+  "admin1": "St. Gallen",
+  "latitude": 47.4245,
+  "longitude": 9.3767,
+  "population": 75833,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Sion",
+  "admin1": "Valais",
+  "latitude": 46.2331,
+  "longitude": 7.3606,
+  "population": 34978,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CH",
+  "name": "Lugano",
+  "admin1": "Ticino",
+  "latitude": 46.0037,
+  "longitude": 8.9511,
+  "population": 62315,
+  "isCapital": false
+ },
+ {
+  "countryCode": "CL",
+  "name": "Santiago",
+  "admin1": "Santiago Metropolitan",
+  "latitude": -33.4489,
+  "longitude": -70.6693,
+  "population": 5614000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Antofagasta",
+  "admin1": "Antofagasta",
+  "latitude": -23.6509,
+  "longitude": -70.3975,
+  "population": 361873,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Valparaíso",
+  "admin1": "Valparaíso",
+  "latitude": -33.0472,
+  "longitude": -71.6127,
+  "population": 296655,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Temuco",
+  "admin1": "Araucanía",
+  "latitude": -38.7359,
+  "longitude": -72.5904,
+  "population": 282415,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Puerto Montt",
+  "admin1": "Los Lagos",
+  "latitude": -41.4693,
+  "longitude": -72.9424,
+  "population": 245902,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Concepción",
+  "admin1": "Biobío",
+  "latitude": -36.8201,
+  "longitude": -73.0444,
+  "population": 223574,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Arica",
+  "admin1": "Arica y Parinacota",
+  "latitude": -18.4783,
+  "longitude": -70.3126,
+  "population": 221364,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "La Serena",
+  "admin1": "Coquimbo",
+  "latitude": -29.9027,
+  "longitude": -71.2519,
+  "population": 221054,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Punta Arenas",
+  "admin1": "Magallanes",
+  "latitude": -53.1638,
+  "longitude": -70.9171,
+  "population": 131592,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CL",
+  "name": "Viña del Mar",
+  "admin1": "Valparaíso",
+  "latitude": -33.0153,
+  "longitude": -71.55,
+  "population": 334248,
+  "isCapital": false
+ },
+ {
+  "countryCode": "CU",
+  "name": "Havana",
+  "admin1": "La Habana",
+  "latitude": 23.1136,
+  "longitude": -82.3666,
+  "population": 2141652,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Santiago de Cuba",
+  "admin1": "Santiago de Cuba",
+  "latitude": 20.0247,
+  "longitude": -75.8219,
+  "population": 433099,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Camagüey",
+  "admin1": "Camagüey",
+  "latitude": 21.3809,
+  "longitude": -77.917,
+  "population": 308288,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Holguín",
+  "admin1": "Holguín",
+  "latitude": 20.8872,
+  "longitude": -76.2631,
+  "population": 297433,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Santa Clara",
+  "admin1": "Villa Clara",
+  "latitude": 22.4069,
+  "longitude": -79.9647,
+  "population": 250512,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Pinar del Río",
+  "admin1": "Pinar del Río",
+  "latitude": 22.4175,
+  "longitude": -83.6981,
+  "population": 191660,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Cienfuegos",
+  "admin1": "Cienfuegos",
+  "latitude": 22.1461,
+  "longitude": -80.4356,
+  "population": 178368,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Matanzas",
+  "admin1": "Matanzas",
+  "latitude": 23.0411,
+  "longitude": -81.5775,
+  "population": 159826,
+  "isCapital": true
+ },
+ {
+  "countryCode": "CU",
+  "name": "Trinidad",
+  "admin1": "Sancti Spíritus",
+  "latitude": 21.8019,
+  "longitude": -79.9842,
+  "population": 73466,
+  "isCapital": false
+ },
+ {
+  "countryCode": "CU",
+  "name": "Varadero",
+  "admin1": "Matanzas",
+  "latitude": 23.1544,
+  "longitude": -81.2516,
+  "population": 27000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "DE",
+  "name": "Berlin",
+  "admin1": "Berlin",
+  "latitude": 52.52,
+  "longitude": 13.405,
+  "population": 3755251,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Hamburg",
+  "admin1": "Hamburg",
+  "latitude": 53.5511,
+  "longitude": 9.9937,
+  "population": 1892122,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Munich",
+  "admin1": "Bavaria",
+  "latitude": 48.1351,
+  "longitude": 11.582,
+  "population": 1512491,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Stuttgart",
+  "admin1": "Baden-Württemberg",
+  "latitude": 48.7758,
+  "longitude": 9.1829,
+  "population": 633484,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Düsseldorf",
+  "admin1": "North Rhine-Westphalia",
+  "latitude": 51.2277,
+  "longitude": 6.7735,
+  "population": 629047,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Bremen",
+  "admin1": "Bremen",
+  "latitude": 53.0793,
+  "longitude": 8.8017,
+  "population": 577026,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Dresden",
+  "admin1": "Saxony",
+  "latitude": 51.0504,
+  "longitude": 13.7373,
+  "population": 563311,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Hanover",
+  "admin1": "Lower Saxony",
+  "latitude": 52.3759,
+  "longitude": 9.732,
+  "population": 545045,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Wiesbaden",
+  "admin1": "Hesse",
+  "latitude": 50.0782,
+  "longitude": 8.2398,
+  "population": 283083,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Kiel",
+  "admin1": "Schleswig-Holstein",
+  "latitude": 54.3233,
+  "longitude": 10.1228,
+  "population": 248873,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Mainz",
+  "admin1": "Rhineland-Palatinate",
+  "latitude": 49.9929,
+  "longitude": 8.2473,
+  "population": 220552,
+  "isCapital": true
+ },
+ {
+  "countryCode": "DE",
+  "name": "Cologne",
+  "admin1": "North Rhine-Westphalia",
+  "latitude": 50.9375,
+  "longitude": 6.9603,
+  "population": 1084831,
+  "isCapital": false
+ },
+ {
+  "countryCode": "DE",
+  "name": "Frankfurt am Main",
+  "admin1": "Hesse",
+  "latitude": 50.1109,
+  "longitude": 8.6821,
+  "population": 773068,
+  "isCapital": false
+ },
+ {
+  "countryCode": "DE",
+  "name": "Leipzig",
+  "admin1": "Saxony",
+  "latitude": 51.3397,
+  "longitude": 12.3731,
+  "population": 616093,
+  "isCapital": false
+ },
+ {
+  "countryCode": "DE",
+  "name": "Nuremberg",
+  "admin1": "Bavaria",
+  "latitude": 49.4521,
+  "longitude": 11.0767,
+  "population": 526091,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ES",
+  "name": "Madrid",
+  "admin1": "Community of Madrid",
+  "latitude": 40.4168,
+  "longitude": -3.7038,
+  "population": 3332035,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Barcelona",
+  "admin1": "Catalonia",
+  "latitude": 41.3874,
+  "longitude": 2.1686,
+  "population": 1660122,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Valencia",
+  "admin1": "Valencian Community",
+  "latitude": 39.4699,
+  "longitude": -0.3763,
+  "population": 807693,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Zaragoza",
+  "admin1": "Aragon",
+  "latitude": 41.6488,
+  "longitude": -0.8891,
+  "population": 682513,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Seville",
+  "admin1": "Andalusia",
+  "latitude": 37.3891,
+  "longitude": -5.9845,
+  "population": 681998,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Palma",
+  "admin1": "Balearic Islands",
+  "latitude": 39.5696,
+  "longitude": 2.6502,
+  "population": 423350,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Las Palmas de Gran Canaria",
+  "admin1": "Canary Islands",
+  "latitude": 28.1235,
+  "longitude": -15.4363,
+  "population": 379925,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Santiago de Compostela",
+  "admin1": "Galicia",
+  "latitude": 42.8782,
+  "longitude": -8.5448,
+  "population": 98179,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ES",
+  "name": "Málaga",
+  "admin1": "Andalusia",
+  "latitude": 36.7213,
+  "longitude": -4.4214,
+  "population": 586384,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ES",
+  "name": "Bilbao",
+  "admin1": "Basque Country",
+  "latitude": 43.263,
+  "longitude": -2.935,
+  "population": 346405,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ES",
+  "name": "Granada",
+  "admin1": "Andalusia",
+  "latitude": 37.1773,
+  "longitude": -3.5986,
+  "population": 228682,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ES",
+  "name": "San Sebastián",
+  "admin1": "Basque Country",
+  "latitude": 43.3183,
+  "longitude": -1.9812,
+  "population": 188240,
+  "isCapital": false
+ },
+ {
+  "countryCode": "FR",
+  "name": "Paris",
+  "admin1": "Île-de-France",
+  "latitude": 48.8566,
+  "longitude": 2.3522,
+  "population": 2102650,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Marseille",
+  "admin1": "Provence-Alpes-Côte d'Azur",
+  "latitude": 43.2965,
+  "longitude": 5.3698,
+  "population": 873076,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Lyon",
+  "admin1": "Auvergne-Rhône-Alpes",
+  "latitude": 45.764,
+  "longitude": 4.8357,
+  "population": 522250,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Toulouse",
+  "admin1": "Occitania",
+  "latitude": 43.6047,
+  "longitude": 1.4442,
+  "population": 504078,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Nantes",
+  "admin1": "Pays de la Loire",
+  "latitude": 47.2184,
+  "longitude": -1.5536,
+  "population": 323204,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Strasbourg",
+  "admin1": "Grand Est",
+  "latitude": 48.5734,
+  "longitude": 7.7521,
+  "population": 291313,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Bordeaux",
+  "admin1": "Nouvelle-Aquitaine",
+  "latitude": 44.8378,
+  "longitude": -0.5792,
+  "population": 261804,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Lille",
+  "admin1": "Hauts-de-France",
+  "latitude": 50.6292,
+  "longitude": 3.0573,
+  "population": 236710,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Rennes",
+  "admin1": "Brittany",
+  "latitude": 48.1173,
+  "longitude": -1.6778,
+  "population": 225081,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Dijon",
+  "admin1": "Bourgogne-Franche-Comté",
+  "latitude": 47.322,
+  "longitude": 5.0415,
+  "population": 159346,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Orléans",
+  "admin1": "Centre-Val de Loire",
+  "latitude": 47.903,
+  "longitude": 1.9093,
+  "population": 116617,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Rouen",
+  "admin1": "Normandy",
+  "latitude": 49.4432,
+  "longitude": 1.0999,
+  "population": 114083,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Ajaccio",
+  "admin1": "Corsica",
+  "latitude": 41.9192,
+  "longitude": 8.7386,
+  "population": 73350,
+  "isCapital": true
+ },
+ {
+  "countryCode": "FR",
+  "name": "Nice",
+  "admin1": "Provence-Alpes-Côte d'Azur",
+  "latitude": 43.7102,
+  "longitude": 7.262,
+  "population": 348085,
+  "isCapital": false
+ },
+ {
+  "countryCode": "FR",
+  "name": "Chamonix-Mont-Blanc",
+  "admin1": "Auvergne-Rhône-Alpes",
+  "latitude": 45.9237,
+  "longitude": 6.8694,
+  "population": 8611,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "London",
+  "admin1": "England",
+  "latitude": 51.5074,
+  "longitude": -0.1278,
+  "population": 8866180,
+  "isCapital": true
+ },
+ {
+  "countryCode": "GB",
+  "name": "Edinburgh",
+  "admin1": "Scotland",
+  "latitude": 55.9533,
+  "longitude": -3.1883,
+  "population": 506520,
+  "isCapital": true
+ },
+ {
+  "countryCode": "GB",
+  "name": "Cardiff",
+  "admin1": "Wales",
+  "latitude": 51.4816,
+  "longitude": -3.1791,
+  "population": 362400,
+  "isCapital": true
+ },
+ {
+  "countryCode": "GB",
+  "name": "Belfast",
+  "admin1": "Northern Ireland",
+  "latitude": 54.5973,
+  "longitude": -5.9301,
+  "population": 345418,
+  "isCapital": true
+ },
+ {
+  "countryCode": "GB",
+  "name": "Birmingham",
+  "admin1": "England",
+  "latitude": 52.4862,
+  "longitude": -1.8904,
+  "population": 1144919,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Glasgow",
+  "admin1": "Scotland",
+  "latitude": 55.8642,
+  "longitude": -4.2518,
+  "population": 635130,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Manchester",
+  "admin1": "England",
+  "latitude": 53.4808,
+  "longitude": -2.2426,
+  "population": 552858,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Leeds",
+  "admin1": "England",
+  "latitude": 53.8008,
+  "longitude": -1.5491,
+  "population": 536280,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Liverpool",
+  "admin1": "England",
+  "latitude": 53.4084,
+  "longitude": -2.9916,
+  "population": 486100,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Bristol",
+  "admin1": "England",
+  "latitude": 51.4545,
+  "longitude": -2.5879,
+  "population": 472400,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Inverness",
+  "admin1": "Scotland",
+  "latitude": 57.4778,
+  "longitude": -4.2247,
+  "population": 47790,
+  "isCapital": false
+ },
+ {
+  "countryCode": "GB",
+  "name": "Newquay",
+  "admin1": "England",
+  "latitude": 50.4155,
+  "longitude": -5.0737,
+  "population": 20342,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Reykjavík",
+  "admin1": "Capital Region",
+  "latitude": 64.1466,
+  "longitude": -21.9426,
+  "population": 139875,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IS",
+  "name": "Kópavogur",
+  "admin1": "Capital Region",
+  "latitude": 64.1123,
+  "longitude": -21.9123,
+  "population": 39810,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Hafnarfjörður",
+  "admin1": "Capital Region",
+  "latitude": 64.0671,
+  "longitude": -21.9377,
+  "population": 30264,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Reykjanesbær",
+  "admin1": "Southern Peninsula",
+  "latitude": 63.9998,
+  "longitude": -22.5583,
+  "population": 22000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Akureyri",
+  "admin1": "Northeastern Region",
+  "latitude": 65.6885,
+  "longitude": -18.1262,
+  "population": 19893,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Selfoss",
+  "admin1": "Southern Region",
+  "latitude": 63.9331,
+  "longitude": -20.9971,
+  "population": 9000,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Ísafjörður",
+  "admin1": "Westfjords",
+  "latitude": 66.075,
+  "longitude": -23.124,
+  "population": 2700,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IS",
+  "name": "Egilsstaðir",
+  "admin1": "Eastern Region",
+  "latitude": 65.2653,
+  "longitude": -14.3948,
+  "population": 2500,
+  "isCapital": false
+ },
+ {
+  "countryCode": "IT",
+  "name": "Rome",
+  "admin1": "Lazio",
+  "latitude": 41.9028,
+  "longitude": 12.4964,
+  "population": 2749031,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Milan",
+  "admin1": "Lombardy",
+  "latitude": 45.4642,
+  "longitude": 9.19,
+  "population": 1371498,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Naples",
+  "admin1": "Campania",
+  "latitude": 40.8518,
+  "longitude": 14.2681,
+  "population": 913462,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Turin",
+  "admin1": "Piedmont",
+  "latitude": 45.0703,
+  "longitude": 7.6869,
+  "population": 848885,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Palermo",
+  "admin1": "Sicily",
+  "latitude": 38.1157,
+  "longitude": 13.3615,
+  "population": 630828,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Genoa",
+  "admin1": "Liguria",
+  "latitude": 44.4056,
+  "longitude": 8.9463,
+  "population": 558745,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Bologna",
+  "admin1": "Emilia-Romagna",
+  "latitude": 44.4949,
+  "longitude": 11.3426,
+  "population": 390734,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Florence",
+  "admin1": "Tuscany",
+  "latitude": 43.7696,
+  "longitude": 11.2558,
+  "population": 360930,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Bari",
+  "admin1": "Apulia",
+  "latitude": 41.1171,
+  "longitude": 16.8719,
+  "population": 316140,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Venice",
+  "admin1": "Veneto",
+  "latitude": 45.4408,
+  "longitude": 12.3155,
+  "population": 250369,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Cagliari",
+  "admin1": "Sardinia",
+  "latitude": 39.2238,
+  "longitude": 9.1217,
+  "population": 148117,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Trento",
+  "admin1": "Trentino-South Tyrol",
+  "latitude": 46.0748,
+  "longitude": 11.1217,
+  "population": 118142,
+  "isCapital": true
+ },
+ {
+  "countryCode": "IT",
+  "name": "Verona",
+  "admin1": "Veneto",
+  "latitude": 45.4384,
+  "longitude": 10.9916,
+  "population": 255588,
+  "isCapital": false
+ },
+ {
+  "countryCode": "JP",
+  "name": "Tokyo",
+  "admin1": "Tokyo",
+  "latitude": 35.6762,
+  "longitude": 139.6503,
+  "population": 13960000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Yokohama",
+  "admin1": "Kanagawa",
+  "latitude": 35.4437,
+  "longitude": 139.638,
+  "population": 3770000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Osaka",
+  "admin1": "Osaka",
+  "latitude": 34.6937,
+  "longitude": 135.5023,
+  "population": 2750000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Nagoya",
+  "admin1": "Aichi",
+  "latitude": 35.1815,
+  "longitude": 136.9066,
+  "population": 2320000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Sapporo",
+  "admin1": "Hokkaido",
+  "latitude": 43.0618,
+  "longitude": 141.3545,
+  "population": 1960000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Fukuoka",
+  "admin1": "Fukuoka",
+  "latitude": 33.5904,
+  "longitude": 130.4017,
+  "population": 1610000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Kobe",
+  "admin1": "Hyogo",
+  "latitude": 34.6901,
+  "longitude": 135.1955,
+  "population": 1510000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Kyoto",
+  "admin1": "Kyoto",
+  "latitude": 35.0116,
+  "longitude": 135.7681,
+  "population": 1460000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Hiroshima",
+  "admin1": "Hiroshima",
+  "latitude": 34.3853,
+  "longitude": 132.4553,
+  "population": 1190000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Sendai",
+  "admin1": "Miyagi",
+  "latitude": 38.2682,
+  "longitude": 140.8694,
+  "population": 1090000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Nagano",
+  "admin1": "Nagano",
+  "latitude": 36.6513,
+  "longitude": 138.181,
+  "population": 372000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "JP",
+  "name": "Naha",
+  "admin1": "Okinawa",
+  "latitude": 26.2124,
+  "longitude": 127.6809,
+  "population": 317000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Mexico City",
+  "admin1": "Mexico City",
+  "latitude": 19.4326,
+  "longitude": -99.1332,
+  "population": 9209944,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Puebla",
+  "admin1": "Puebla",
+  "latitude": 19.0414,
+  "longitude": -98.2063,
+  "population": 1692181,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Guadalajara",
+  "admin1": "Jalisco",
+  "latitude": 20.6597,
+  "longitude": -103.3496,
+  "population": 1385629,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Monterrey",
+  "admin1": "Nuevo León",
+  "latitude": 25.6866,
+  "longitude": -100.3161,
+  "population": 1142994,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Querétaro",
+  "admin1": "Querétaro",
+  "latitude": 20.5888,
+  "longitude": -100.3899,
+  "population": 1049777,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Mérida",
+  "admin1": "Yucatán",
+  "latitude": 20.9674,
+  "longitude": -89.5926,
+  "population": 995129,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Chihuahua",
+  "admin1": "Chihuahua",
+  "latitude": 28.632,
+  "longitude": -106.0691,
+  "population": 937674,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Oaxaca",
+  "admin1": "Oaxaca",
+  "latitude": 17.0732,
+  "longitude": -96.7266,
+  "population": 270955,
+  "isCapital": true
+ },
+ {
+  "countryCode": "MX",
+  "name": "Tijuana",
+  "admin1": "Baja California",
+  "latitude": 32.5149,
+  "longitude": -117.0382,
+  "population": 1922523,
+  "isCapital": false
+ },
+ {
+  "countryCode": "MX",
+  "name": "León",
+  "admin1": "Guanajuato",
+  "latitude": 21.125,
+  "longitude": -101.686,
+  "population": 1721215,
+  "isCapital": false
+ },
+ {
+  "countryCode": "MX",
+  "name": "Cancún",
+  "admin1": "Quintana Roo",
+  "latitude": 21.1619,
+  "longitude": -86.8515,
+  "population": 888797,
+  "isCapital": false
+ },
+ {
+  "countryCode": "MX",
+  "name": "Acapulco",
+  "admin1": "Guerrero",
+  "latitude": 16.8531,
+  "longitude": -99.8237,
+  "population": 779566,
+  "isCapital": false
+ },
+ {
+  "countryCode": "NL",
+  "name": "Amsterdam",
+  "admin1": "North Holland",
+  "latitude": 52.3676,
+  "longitude": 4.9041,
+  "population": 921402,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "The Hague",
+  "admin1": "South Holland",
+  "latitude": 52.0705,
+  "longitude": 4.3007,
+  "population": 552995,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Utrecht",
+  "admin1": "Utrecht",
+  "latitude": 52.0907,
+  "longitude": 5.1214,
+  "population": 367984,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Groningen",
+  "admin1": "Groningen",
+  "latitude": 53.2194,
+  "longitude": 6.5665,
+  "population": 238147,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Arnhem",
+  "admin1": "Gelderland",
+  "latitude": 51.9851,
+  "longitude": 5.8987,
+  "population": 165000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Haarlem",
+  "admin1": "North Holland",
+  "latitude": 52.3874,
+  "longitude": 4.6462,
+  "population": 162902,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Zwolle",
+  "admin1": "Overijssel",
+  "latitude": 52.5168,
+  "longitude": 6.083,
+  "population": 130000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Leeuwarden",
+  "admin1": "Friesland",
+  "latitude": 53.2012,
+  "longitude": 5.7999,
+  "population": 125000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Maastricht",
+  "admin1": "Limburg",
+  "latitude": 50.8514,
+  "longitude": 5.691,
+  "population": 121151,
+  "isCapital": true
+ },
+ {
+  "countryCode": "NL",
+  "name": "Rotterdam",
+  "admin1": "South Holland",
+  "latitude": 51.9244,
+  "longitude": 4.4777,
+  "population": 655468,
+  "isCapital": false
+ },
+ {
+  "countryCode": "NL",
+  "name": "Eindhoven",
+  "admin1": "North Brabant",
+  "latitude": 51.4416,
+  "longitude": 5.4697,
+  "population": 238478,
+  "isCapital": false
+ },
+ {
+  "countryCode": "PT",
+  "name": "Lisbon",
+  "admin1": "Lisbon",
+  "latitude": 38.7223,
+  "longitude": -9.1393,
+  "population": 545923,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Porto",
+  "admin1": "Porto",
+  "latitude": 41.1579,
+  "longitude": -8.6291,
+  "population": 231962,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Braga",
+  "admin1": "Braga",
+  "latitude": 41.5454,
+  "longitude": -8.4265,
+  "population": 193333,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Coimbra",
+  "admin1": "Coimbra",
+  "latitude": 40.2033,
+  "longitude": -8.4103,
+  "population": 140796,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Setúbal",
+  "admin1": "Setúbal",
+  "latitude": 38.5244,
+  "longitude": -8.8882,
+  "population": 123684,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Funchal",
+  "admin1": "Madeira",
+  "latitude": 32.6669,
+  "longitude": -16.9241,
+  "population": 105795,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Viseu",
+  "admin1": "Viseu",
+  "latitude": 40.661,
+  "longitude": -7.9097,
+  "population": 99274,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Aveiro",
+  "admin1": "Aveiro",
+  "latitude": 40.6405,
+  "longitude": -8.6538,
+  "population": 80954,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Faro",
+  "admin1": "Faro",
+  "latitude": 37.0194,
+  "longitude": -7.9322,
+  "population": 67650,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Ponta Delgada",
+  "admin1": "Azores",
+  "latitude": 37.7412,
+  "longitude": -25.6756,
+  "population": 67229,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Évora",
+  "admin1": "Évora",
+  "latitude": 38.5714,
+  "longitude": -7.9135,
+  "population": 53591,
+  "isCapital": true
+ },
+ {
+  "countryCode": "PT",
+  "name": "Nazaré",
+  "admin1": "Leiria",
+  "latitude": 39.6012,
+  "longitude": -9.0701,
+  "population": 14889,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Washington",
+  "admin1": "District of Columbia",
+  "latitude": 38.9072,
+  "longitude": -77.0369,
+  "population": 689545,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Phoenix",
+  "admin1": "Arizona",
+  "latitude": 33.4484,
+  "longitude": -112.074,
+  "population": 1650070,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Austin",
+  "admin1": "Texas",
+  "latitude": 30.2672,
+  "longitude": -97.7431,
+  "population": 974447,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Denver",
+  "admin1": "Colorado",
+  "latitude": 39.7392,
+  "longitude": -104.9903,
+  "population": 713252,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Nashville",
+  "admin1": "Tennessee",
+  "latitude": 36.1627,
+  "longitude": -86.7816,
+  "population": 687788,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Boston",
+  "admin1": "Massachusetts",
+  "latitude": 42.3601,
+  "longitude": -71.0589,
+  "population": 653833,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Sacramento",
+  "admin1": "California",
+  "latitude": 38.5816,
+  "longitude": -121.4944,
+  "population": 524943,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Atlanta",
+  "admin1": "Georgia",
+  "latitude": 33.749,
+  "longitude": -84.388,
+  "population": 510823,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Honolulu",
+  "admin1": "Hawaii",
+  "latitude": 21.3069,
+  "longitude": -157.8583,
+  "population": 343421,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "Springfield",
+  "admin1": "Illinois",
+  "latitude": 39.7817,
+  "longitude": -89.6501,
+  "population": 112000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "US",
+  "name": "New York City",
+  "admin1": "New York",
+  "latitude": 40.7128,
+  "longitude": -74.006,
+  "population": 8336817,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Los Angeles",
+  "admin1": "California",
+  "latitude": 34.0522,
+  "longitude": -118.2437,
+  "population": 3820914,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Chicago",
+  "admin1": "Illinois",
+  "latitude": 41.8781,
+  "longitude": -87.6298,
+  "population": 2664452,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Houston",
+  "admin1": "Texas",
+  "latitude": 29.7604,
+  "longitude": -95.3698,
+  "population": 2314157,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Philadelphia",
+  "admin1": "Pennsylvania",
+  "latitude": 39.9526,
+  "longitude": -75.1652,
+  "population": 1550542,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "San Antonio",
+  "admin1": "Texas",
+  "latitude": 29.4241,
+  "longitude": -98.4936,
+  "population": 1495295,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "San Diego",
+  "admin1": "California",
+  "latitude": 32.7157,
+  "longitude": -117.1611,
+  "population": 1388320,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Dallas",
+  "admin1": "Texas",
+  "latitude": 32.7767,
+  "longitude": -96.797,
+  "population": 1302868,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "San Francisco",
+  "admin1": "California",
+  "latitude": 37.7749,
+  "longitude": -122.4194,
+  "population": 808437,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Seattle",
+  "admin1": "Washington",
+  "latitude": 47.6062,
+  "longitude": -122.3321,
+  "population": 749256,
+  "isCapital": false
+ },
+ {
+  "countryCode": "US",
+  "name": "Miami",
+  "admin1": "Florida",
+  "latitude": 25.7617,
+  "longitude": -80.1918,
+  "population": 449514,
+  "isCapital": false
+ },
+ {
+  "countryCode": "UY",
+  "name": "Montevideo",
+  "admin1": "Montevideo",
+  "latitude": -34.9011,
+  "longitude": -56.1645,
+  "population": 1319108,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Salto",
+  "admin1": "Salto",
+  "latitude": -31.3833,
+  "longitude": -57.9667,
+  "population": 104028,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Paysandú",
+  "admin1": "Paysandú",
+  "latitude": -32.3214,
+  "longitude": -58.0756,
+  "population": 76429,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Rivera",
+  "admin1": "Rivera",
+  "latitude": -30.9053,
+  "longitude": -55.5508,
+  "population": 64465,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Maldonado",
+  "admin1": "Maldonado",
+  "latitude": -34.9,
+  "longitude": -54.95,
+  "population": 62590,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Tacuarembó",
+  "admin1": "Tacuarembó",
+  "latitude": -31.7333,
+  "longitude": -55.9833,
+  "population": 54755,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Colonia del Sacramento",
+  "admin1": "Colonia",
+  "latitude": -34.4626,
+  "longitude": -57.8398,
+  "population": 26231,
+  "isCapital": true
+ },
+ {
+  "countryCode": "UY",
+  "name": "Ciudad de la Costa",
+  "admin1": "Canelones",
+  "latitude": -34.8167,
+  "longitude": -55.95,
+  "population": 112449,
+  "isCapital": false
+ },
+ {
+  "countryCode": "UY",
+  "name": "Las Piedras",
+  "admin1": "Canelones",
+  "latitude": -34.7302,
+  "longitude": -56.2191,
+  "population": 71268,
+  "isCapital": false
+ },
+ {
+  "countryCode": "UY",
+  "name": "Punta del Este",
+  "admin1": "Maldonado",
+  "latitude": -34.9631,
+  "longitude": -54.9415,
+  "population": 9277,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Johannesburg",
+  "admin1": "Gauteng",
+  "latitude": -26.2041,
+  "longitude": 28.0473,
+  "population": 5635127,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Cape Town",
+  "admin1": "Western Cape",
+  "latitude": -33.9249,
+  "longitude": 18.4241,
+  "population": 4772846,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Pretoria",
+  "admin1": "Gauteng",
+  "latitude": -25.7479,
+  "longitude": 28.2293,
+  "population": 741651,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Pietermaritzburg",
+  "admin1": "KwaZulu-Natal",
+  "latitude": -29.6006,
+  "longitude": 30.3794,
+  "population": 679766,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Bloemfontein",
+  "admin1": "Free State",
+  "latitude": -29.0852,
+  "longitude": 26.1596,
+  "population": 556000,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Kimberley",
+  "admin1": "Northern Cape",
+  "latitude": -28.7282,
+  "longitude": 24.7499,
+  "population": 225160,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Polokwane",
+  "admin1": "Limpopo",
+  "latitude": -23.9045,
+  "longitude": 29.4689,
+  "population": 130028,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Mbombela",
+  "admin1": "Mpumalanga",
+  "latitude": -25.4753,
+  "longitude": 30.9694,
+  "population": 110159,
+  "isCapital": true
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Durban",
+  "admin1": "KwaZulu-Natal",
+  "latitude": -29.8587,
+  "longitude": 31.0218,
+  "population": 3442361,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ZA",
+  "name": "Gqeberha",
+  "admin1": "Eastern Cape",
+  "latitude": -33.9608,
+  "longitude": 25.6022,
+  "population": 1263051,
+  "isCapital": false
+ },
+ {
+  "countryCode": "ZA",
+  "name": "East London",
+  "admin1": "Eastern Cape",
+  "latitude": -33.0153,
+  "longitude": 27.9116,
+  "population": 478676,
+  "isCapital": false
+ }
+]

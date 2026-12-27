@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.autodroid.core.designsystem.AutoIcons
 import com.example.autodroid.core.designsystem.LocalCarDimens
+import com.example.autodroid.core.navigation.NextManeuver
+import com.example.autodroid.core.navigation.Route
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import com.example.autodroid.domain.model.RadioStation
 import com.example.autodroid.domain.model.VehicleState
 import kotlin.math.min
@@ -49,12 +53,12 @@ fun SpeedHeroTile(
 ) {
     val dimens = LocalCarDimens.current
     val speedProgress by animateFloatAsState(
-        targetValue = (vehicleState.speedKmh / 120f).coerceIn(0f, 1f),
+        targetValue = ((vehicleState.speedKmh ?: 0f) / 120f).coerceIn(0f, 1f),
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "speedArc"
     )
     val rpmProgress by animateFloatAsState(
-        targetValue = (vehicleState.rpm / 4000f).coerceIn(0f, 1f),
+        targetValue = ((vehicleState.rpm ?: 0f) / 4000f).coerceIn(0f, 1f),
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "rpmArc"
     )
@@ -64,7 +68,7 @@ fun SpeedHeroTile(
 
     Surface(
         modifier = modifier.semantics {
-            contentDescription = "Speed ${vehicleState.speedKmh.toInt()} kilometers per hour"
+            contentDescription = TelemetryFormat.speedDescription(vehicleState.speedKmh)
         },
         shape = RoundedCornerShape(dimens.heroRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -100,7 +104,7 @@ fun SpeedHeroTile(
                     size = arcSize,
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
-                if (!isDriving) {
+                if (!isDriving && vehicleState.rpm != null) {
                     val inner = diameter * 0.72f
                     val innerLeft = Offset((size.width - inner) / 2f, (size.height - inner) / 2f)
                     drawArc(
@@ -116,7 +120,7 @@ fun SpeedHeroTile(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "${vehicleState.speedKmh.toInt()}",
+                    text = TelemetryFormat.speed(vehicleState.speedKmh),
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -131,7 +135,7 @@ fun SpeedHeroTile(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = gearLabel(vehicleState.gear),
+                        text = TelemetryFormat.gear(vehicleState.gear),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -145,13 +149,13 @@ fun SpeedHeroTile(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EnergyTile(
-    fuelPercent: Float,
+    fuelPercent: Float?,
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
     val dimens = LocalCarDimens.current
     val progress by animateFloatAsState(
-        targetValue = (fuelPercent / 100f).coerceIn(0f, 1f),
+        targetValue = ((fuelPercent ?: 0f) / 100f).coerceIn(0f, 1f),
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "fuel"
     )
@@ -179,14 +183,7 @@ fun EnergyTile(
                     track = track,
                     size = ringSize
                 )
-                Column {
-                    Text("Energy", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "~${(fuelPercent * 4).toInt()} km",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Column { EnergyLabels(fuelPercent) }
             }
         } else {
             Column(
@@ -202,21 +199,27 @@ fun EnergyTile(
                     size = ringSize
                 )
                 Spacer(modifier = Modifier.height(dimens.bentoGap))
-                Text("Energy", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "~${(fuelPercent * 4).toInt()} km",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                EnergyLabels(fuelPercent)
             }
         }
     }
 }
 
+/** Title + range, shared by the compact and full energy tiles. */
+@Composable
+private fun EnergyLabels(fuelPercent: Float?) {
+    Text("Energy", style = MaterialTheme.typography.titleMedium)
+    Text(
+        text = TelemetryFormat.range(fuelPercent),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
 @Composable
 private fun EnergyRing(
     progress: Float,
-    fuelPercent: Float,
+    fuelPercent: Float?,
     ring: Color,
     track: Color,
     size: Dp
@@ -240,7 +243,7 @@ private fun EnergyRing(
             )
         }
         Text(
-            text = "${fuelPercent.toInt()}%",
+            text = TelemetryFormat.fuelPercent(fuelPercent),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -342,8 +345,52 @@ fun DrivingStatusPill(
     }
 }
 
-private fun gearLabel(gear: Int): String = when {
-    gear > 0 -> "D$gear"
-    gear < 0 -> "R"
-    else -> "N"
+
+/** Active route: destination, next maneuver and a way to end guidance. */
+@Composable
+fun NavigationTile(
+    route: Route,
+    nextManeuver: NextManeuver?,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dimens = LocalCarDimens.current
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(dimens.tileRadius),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimens.contentPadding / 2, vertical = dimens.contentPadding / 3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimens.targetSpacing)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "To ${route.destinationName} · ${route.estimatedDuration.inWholeMinutes.coerceAtLeast(1)} min",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = nextManeuver?.let {
+                        "${it.instruction} · ${TelemetryFormat.distance(it.distanceMeters)}"
+                    } ?: "Follow the route",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onStop, modifier = Modifier.size(dimens.touchTarget)) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = "Stop navigation",
+                    modifier = Modifier.size(dimens.iconPrimary)
+                )
+            }
+        }
+    }
 }

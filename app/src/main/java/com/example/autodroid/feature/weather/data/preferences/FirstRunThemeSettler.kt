@@ -2,8 +2,6 @@ package com.example.autodroid.feature.weather.data.preferences
 
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Persists [ThemeMode.CYCLE] once on first launch so cold start is not unset.
@@ -16,16 +14,14 @@ import kotlinx.coroutines.sync.withLock
 class FirstRunThemeSettler @Inject constructor(
     private val themePreferences: ThemePreferences
 ) {
-    private val mutex = Mutex()
-
-    /** Writes Cycle when first-run is still open; no-ops once Cycle or a lock is stored. */
+    /**
+     * Writes Cycle when first-run is still open; no-ops once Cycle or a lock is stored.
+     * The check and the write share one DataStore transaction, so a user toggle that lands
+     * concurrently is never overwritten.
+     */
     suspend fun settle() {
-        mutex.withLock {
-            val write = firstRunThemeWrite(
-                existingMode = themePreferences.currentMode(),
-                existingSource = themePreferences.currentSource()
-            ) ?: return
-            themePreferences.setThemeMode(write.mode, write.source)
+        themePreferences.updateAtomically { mode, source ->
+            firstRunThemeWrite(existingMode = mode, existingSource = source)
         }
     }
 }

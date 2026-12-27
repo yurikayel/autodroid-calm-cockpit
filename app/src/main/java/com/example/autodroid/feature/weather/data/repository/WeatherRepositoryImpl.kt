@@ -1,31 +1,22 @@
 package com.example.autodroid.feature.weather.data.repository
 
+import com.example.autodroid.core.navigation.Route
 import com.example.autodroid.feature.weather.data.local.dao.WeatherDao
 import com.example.autodroid.feature.weather.data.mapper.toDomain
 import com.example.autodroid.feature.weather.domain.model.AppResult
+import com.example.autodroid.feature.weather.domain.model.CachePolicy
 import com.example.autodroid.feature.weather.domain.model.CountryPrefetchResult
 import com.example.autodroid.feature.weather.domain.model.Location
-import com.example.autodroid.feature.weather.domain.model.Result
 import com.example.autodroid.feature.weather.domain.model.RouteWeatherForecast
-import com.example.autodroid.feature.weather.domain.model.RouteWeatherPoint
 import com.example.autodroid.feature.weather.domain.model.WeatherForecast
 import com.example.autodroid.feature.weather.domain.repository.WeatherRepository
-import com.example.autodroid.feature.weather.domain.usecase.CountryCityCatalog
-import com.example.autodroid.feature.weather.domain.usecase.HubCities
-import com.example.autodroid.feature.weather.domain.usecase.NearbyCities
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import com.example.autodroid.core.navigation.NavCoordinate
-import com.example.autodroid.core.navigation.Route
 import java.time.Clock
 import javax.inject.Inject
 
@@ -34,7 +25,6 @@ class WeatherRepositoryImpl @Inject constructor(
     private val forecastCollaborator: WeatherForecastCollaborator,
     private val historyCollaborator: WeatherHistoryCollaborator,
     private val weatherDao: WeatherDao,
-    private val countryCityCatalog: CountryCityCatalog,
     private val prefetchCollaborator: WeatherPrefetchCollaborator,
     private val routeCollaborator: RouteWeatherCollaborator,
     private val clock: Clock
@@ -86,7 +76,11 @@ class WeatherRepositoryImpl @Inject constructor(
         val canonical = historyCollaborator.resolveCanonicalLocation(location)
         val existing = weatherDao.getLocation(canonical.id)
         val existingDays = weatherDao.getDailyForecasts(canonical.id)
-        return com.example.autodroid.feature.weather.domain.model.CachePolicy.isWeatherFresh(existing?.lastUpdated ?: 0L, existingDays.isNotEmpty(), clock.millis())
+        return CachePolicy.isWeatherFresh(
+            existing?.lastUpdated ?: 0L,
+            existingDays.isNotEmpty(),
+            clock.millis()
+        )
     }
 
     override suspend fun refreshForecast(location: Location, force: Boolean): AppResult<Unit> {
@@ -117,8 +111,3 @@ class WeatherRepositoryImpl @Inject constructor(
         return routeCollaborator.getRouteWeather(route)
     }
 }
-
-
-
-
-

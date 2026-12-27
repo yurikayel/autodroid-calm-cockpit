@@ -1,9 +1,7 @@
 package com.example.autodroid.feature.weather.data.remote
 
-import com.example.autodroid.core.network.AUTO_DROID_USER_AGENT_HEADER
 import com.example.autodroid.feature.weather.data.remote.dto.WikipediaResponse
 import retrofit2.http.GET
-import retrofit2.http.Headers
 import retrofit2.http.Query
 
 /**
@@ -19,7 +17,6 @@ interface WikipediaApi {
      * returns the target article's photo instead of an empty redirect stub.
      * [pithumbsize] is the requested pixel width of the thumbnail.
      */
-    @Headers(AUTO_DROID_USER_AGENT_HEADER)
     @GET("w/api.php")
     suspend fun getPageImage(
         @Query("titles") titles: String,
@@ -35,14 +32,14 @@ interface WikipediaApi {
      * Full-text search for the best English Wikipedia title matching [srsearch]
      * (e.g. `La Habana Cuba` → `Havana`).
      */
-    @Headers(AUTO_DROID_USER_AGENT_HEADER)
     @GET("w/api.php")
     suspend fun searchPages(
         @Query("srsearch") srsearch: String,
         @Query("action") action: String = "query",
         @Query("list") list: String = "search",
         @Query("format") format: String = "json",
-        @Query("srlimit") srlimit: Int = 3
+        @Query("srlimit") srlimit: Int = 3,
+        @Query("srnamespace") srnamespace: Int = 0
     ): WikipediaResponse
 
     companion object {

@@ -45,4 +45,17 @@ class CachePolicyTest {
         assertFalse(CachePolicy.shouldFetchPlaceImage(null, recentMiss, now))
         assertTrue(CachePolicy.shouldFetchPlaceImage(null, oldMiss, now))
     }
+
+    @Test
+    fun `isPlaceMetadataFresh requires url and confirmed timestamp`() {
+        assertFalse(CachePolicy.isPlaceMetadataFresh(null, now - 1L, now))
+        assertFalse(CachePolicy.isPlaceMetadataFresh("  ", now - 1L, now))
+        assertFalse(CachePolicy.isPlaceMetadataFresh("https://img", 0L, now))
+    }
+
+    @Test
+    fun `isPlaceMetadataFresh flips at the TTL boundary`() {
+        assertTrue(CachePolicy.isPlaceMetadataFresh("https://img", now - CachePolicy.PLACE_METADATA_TTL_MS + 1L, now))
+        assertFalse(CachePolicy.isPlaceMetadataFresh("https://img", now - CachePolicy.PLACE_METADATA_TTL_MS, now))
+    }
 }

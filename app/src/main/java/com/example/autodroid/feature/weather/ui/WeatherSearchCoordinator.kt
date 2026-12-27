@@ -14,16 +14,19 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.transformLatest
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * One search-lane update. [query] is the text it answers, so the ViewModel can drop an outcome
+ * whose query no longer matches the search box (stale result from an older keystroke).
+ */
 data class SearchOutcome(
     val searchState: SearchUiState,
     val mapCamera: MapCameraPosition?,
-    val mapPin: Location?
+    val mapPin: Location?,
+    val query: String = ""
 )
 
 class WeatherSearchCoordinator @Inject constructor(
@@ -37,11 +40,14 @@ class WeatherSearchCoordinator @Inject constructor(
     ): Flow<SearchOutcome> {
         return queries
             .debounce(500.milliseconds)
-            .filter { it.length > 2 }
-            .distinctUntilChanged()
+            // No distinctUntilChanged: retyping the same text after the box was cleared must
+            // search again, because the ViewModel already reset the lane to Idle.
             .transformLatest { query ->
-                emit(SearchOutcome(SearchUiState.Loading(previousResults.value), null, null))
-                emit(executeSearch(query, connectivity.value, previousResults.value))
+                // Short queries emit nothing, but still reach transformLatest so a slower
+                // search for an earlier, longer query is cancelled instead of landing later.
+                if (query.length <= MIN_QUERY_LENGTH) return@transformLatest
+                emit(SearchOutcome(SearchUiState.Loading(previousResults.value), null, null, query))
+                emit(executeSearch(query, connectivity.value, previousResults.value).copy(query = query))
             }
     }
 
@@ -86,4 +92,5 @@ class WeatherSearchCoordinator @Inject constructor(
     }
 }
 
-
+/** Queries this short or shorter never hit the geocoder. */
+internal const val MIN_QUERY_LENGTH = 2
