@@ -112,6 +112,8 @@ From Drive, tap the orb or use simulation: *“what is the weather”*, *“weat
 
 ## Next steps
 
+For a map of the Android concepts in this codebase and where each one lives, see [docs/SHOWCASE.md](docs/SHOWCASE.md).
+
 See the [roadmap](docs/ROADMAP.md): real driving restrictions (`CarUxRestrictionsManager`), design system and pt-BR, quality gates (Roborazzi, Detekt, Kover, R8 in CI), modularisation, Baseline Profiles and a signed release.
 
 ## Contributing
