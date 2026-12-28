@@ -43,7 +43,7 @@ jobs:
             m2-robolectric-${{ runner.os }}-
 
       - name: Unit tests, lint and assemble
-        run: ./gradlew :core:car:test :core:domain:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+        run: ./gradlew :core:car:test :core:domain:test :core:designsystem:testDebugUnitTest :app:testDebugUnitTest :core:designsystem:lintDebug :app:lintDebug :app:assembleDebug --no-daemon
 
       - name: Release R8 check (unsigned)
         run: ./gradlew assembleRelease --no-daemon
@@ -56,6 +56,8 @@ jobs:
           path: |
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-debug.xml
+            core/designsystem/build/reports/lint-results-debug.html
+            core/designsystem/build/reports/lint-results-debug.xml
           if-no-files-found: warn
 
       - name: Upload debug APK

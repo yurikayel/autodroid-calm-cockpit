@@ -33,3 +33,4 @@ rootProject.name = "AutoDroid"
 include(":app")
 include(":core:car")
 include(":core:domain")
+include(":core:designsystem")
