@@ -13,30 +13,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * What an unknown speed means. Unknown covers: no permission, an unsupported property, the car
- * service being unreachable, and no event received yet.
- */
-enum class UnknownSpeedPolicy {
-    /** Fail closed: restrict as if moving. Used on head units and whenever real car telemetry is the source. */
-    TREAT_AS_DRIVING,
-
-    /** Demo only: the simulated drive cycle on a phone/emulator, where nothing is safety relevant. */
-    TREAT_AS_PARKED;
-
-    companion object {
-        /** Only the fake source on a non-automotive device may fail open. */
-        fun select(isAutomotiveDevice: Boolean, usesCarTelemetry: Boolean): UnknownSpeedPolicy =
-            if (isAutomotiveDevice || usesCarTelemetry) TREAT_AS_DRIVING else TREAT_AS_PARKED
-    }
-}
-
-/**
  * Combines platform UX restrictions ([UxRestrictionsSource], backed by `CarUxRestrictionsManager`
  * on AAOS) with vehicle speed and [UnknownSpeedPolicy].
  *
- * Fail-closed: `requiresDistractionOptimization == true` forces driving mode even at 0 km/h. When
- * restrictions are unavailable (`null`) or report unrestricted, the speed threshold and
- * [UnknownSpeedPolicy] remain in effect so platform gaps never relax safety restrictions.
+ * Fail-closed: delegates decision rules to [DrivingSafetyPolicy] in `:core:car` so
+ * `requiresDistractionOptimization == true` forces driving mode even at 0 km/h, and platform gaps
+ * never relax safety restrictions.
  *
  * Shared `WhileSubscribed`: when no screen observes driving state (app in background), both
  * upstream telemetry and the `CarUxRestrictionsManager` listener stop after [STOP_TIMEOUT_MS].
@@ -74,18 +56,14 @@ class DrivingStateManager @Inject constructor(
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), unknownIsDriving)
 
     companion object {
-        const val DRIVING_SPEED_THRESHOLD_KMH = 5f
+        const val DRIVING_SPEED_THRESHOLD_KMH = DrivingSafetyPolicy.DRIVING_SPEED_THRESHOLD_KMH
         private const val STOP_TIMEOUT_MS = 5_000L
-        private val UNRESTRICTED_SNAPSHOT = UxRestrictionsSnapshot(requiresDistractionOptimization = false)
+        private val UNRESTRICTED_SNAPSHOT = DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT
 
         internal fun resolveIsDriving(
             speedKmh: Float?,
             restrictions: UxRestrictionsSnapshot?,
             unknownIsDriving: Boolean
-        ): Boolean {
-            val restricted = restrictions?.requiresDistractionOptimization == true
-            val speedIsDriving = speedKmh?.let { it > DRIVING_SPEED_THRESHOLD_KMH } ?: unknownIsDriving
-            return restricted || speedIsDriving
-        }
+        ): Boolean = DrivingSafetyPolicy.resolveIsDriving(speedKmh, restrictions, unknownIsDriving)
     }
 }
