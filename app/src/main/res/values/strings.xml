@@ -78,5 +78,10 @@
     <string name="mic_permission_denied_title">Microphone is turned off</string>
     <string name="mic_permission_denied_message">Voice commands are off because microphone access was denied. Turn on the Microphone permission for AutoDroid in Settings.</string>
     <string name="mic_permission_open_settings">Open settings</string>
+
+    <!-- UX restrictions -->
+    <string name="radio_more_when_parked">More stations available when parked</string>
+    <string name="radio_hidden_count">%1$d hidden</string>
+    <string name="keyboard_paused_while_driving">Keyboard paused while driving</string>
 </resources>
 

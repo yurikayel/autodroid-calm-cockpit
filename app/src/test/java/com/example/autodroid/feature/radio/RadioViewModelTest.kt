@@ -2,6 +2,10 @@ package com.example.autodroid.feature.radio
 
 import com.example.autodroid.core.automotive.DrivingStateManager
 import com.example.autodroid.core.automotive.UnknownSpeedPolicy
+import com.example.autodroid.core.automotive.UxRestrictionsSnapshot
+import com.example.autodroid.core.automotive.UxRestrictionsSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.autodroid.core.demo.DemoScenario
 import com.example.autodroid.core.demo.DemoScenarioStore
 import com.example.autodroid.core.media.NowPlayingStore
@@ -36,6 +40,10 @@ class RadioViewModelTest {
     private val scenarioStore = DemoScenarioStore()
     private val nowPlayingStore = NowPlayingStore()
     private val telemetry = TestTelemetryRepository()
+    private val restrictionsFlow = MutableStateFlow<UxRestrictionsSnapshot?>(null)
+    private val uxRestrictionsSource = object : UxRestrictionsSource {
+        override fun observe(): Flow<UxRestrictionsSnapshot?> = restrictionsFlow
+    }
 
     private fun TestScope.createViewModel(): RadioViewModel {
         val viewModel = RadioViewModel(
@@ -43,7 +51,12 @@ class RadioViewModelTest {
             limitBrowsingWhileDriving = LimitBrowsingWhileDrivingUseCase(),
             demoScenarioSource = scenarioStore,
             nowPlayingStore = nowPlayingStore,
-            drivingStateManager = DrivingStateManager(telemetry, backgroundScope, UnknownSpeedPolicy.TREAT_AS_PARKED)
+            drivingStateManager = DrivingStateManager(
+                telemetry,
+                backgroundScope,
+                UnknownSpeedPolicy.TREAT_AS_PARKED,
+                uxRestrictionsSource
+            )
         )
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel
@@ -80,6 +93,29 @@ class RadioViewModelTest {
         telemetry.emit(VehicleState(speedKmh = 0f))
         val parked = viewModel.uiState.value as RadioUiState.Success
         assertEquals(0, parked.hiddenCount)
+    }
+
+    @Test
+    fun `platform maxCumulativeContentItems caps stations when restricted`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        restrictionsFlow.value = UxRestrictionsSnapshot(
+            requiresDistractionOptimization = true,
+            maxCumulativeContentItems = 2
+        )
+        advanceUntilIdle()
+
+        val restricted = viewModel.uiState.value as RadioUiState.Success
+        assertEquals(2, restricted.stations.size)
+        assertEquals(RadioStationCatalog.STATIONS.size - 2, restricted.hiddenCount)
+
+        restrictionsFlow.value = UxRestrictionsSnapshot(requiresDistractionOptimization = false)
+        advanceUntilIdle()
+
+        val unrestricted = viewModel.uiState.value as RadioUiState.Success
+        assertEquals(RadioStationCatalog.STATIONS.size, unrestricted.stations.size)
+        assertEquals(0, unrestricted.hiddenCount)
     }
 
     @Test

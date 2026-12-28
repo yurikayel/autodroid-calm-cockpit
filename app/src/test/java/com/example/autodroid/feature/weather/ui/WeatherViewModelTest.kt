@@ -1,6 +1,7 @@
 package com.example.autodroid.feature.weather.ui
 
 import com.example.autodroid.core.automotive.DrivingStateManager
+import com.example.autodroid.core.automotive.UxRestrictionsSnapshot
 import com.example.autodroid.core.navigation.NavigationManager
 import com.example.autodroid.feature.weather.domain.model.AppError
 import com.example.autodroid.feature.weather.domain.model.CountryPrefetchResult
@@ -59,6 +60,7 @@ class WeatherViewModelTest {
     private val catalog = mockk<CountryCityCatalog>(relaxed = true)
     private val drivingStateManager = mockk<DrivingStateManager>()
     private val isDriving = MutableStateFlow(false)
+    private val uxRestrictions = MutableStateFlow(UxRestrictionsSnapshot(requiresDistractionOptimization = false))
     private val rankedActivities = GetRankedActivitiesUseCase(
         setOf(SurfScorer(), SkiScorer(), OutdoorSightseeingScorer(), IndoorSightseeingScorer())
     )
@@ -78,6 +80,7 @@ class WeatherViewModelTest {
         coEvery { getTopPicks(any(), any()) } returns emptyList()
         every { connectivityObserver.observe() } returns flowOf(ConnectivityStatus.Available)
         every { drivingStateManager.isDriving } returns isDriving
+        every { drivingStateManager.uxRestrictions } returns uxRestrictions
         every { repository.observeRecentLocations(any()) } returns flowOf(emptyList())
         coEvery { repository.hasFreshForecast(any()) } returns false
         coEvery { repository.refreshForecast(any(), any()) } returns Result.Success(Unit)
@@ -133,6 +136,28 @@ class WeatherViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SearchUiState.Idle, viewModel.uiState.value.search)
+    }
+
+    @Test
+    fun `noKeyboard disables search input and rejects non-empty queries`() = runTest {
+        val viewModel = createViewModel()
+        uxRestrictions.value = UxRestrictionsSnapshot(
+            requiresDistractionOptimization = true,
+            noKeyboard = true
+        )
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.noKeyboard)
+        assertFalse(viewModel.uiState.value.isSearchInputEnabled)
+
+        viewModel.onQueryChanged("Paris")
+        advanceUntilIdle()
+        assertEquals("", viewModel.uiState.value.query)
+
+        uxRestrictions.value = UxRestrictionsSnapshot(requiresDistractionOptimization = false, noKeyboard = false)
+        runCurrent()
+        assertFalse(viewModel.uiState.value.noKeyboard)
+        assertTrue(viewModel.uiState.value.isSearchInputEnabled)
     }
 
     @Test

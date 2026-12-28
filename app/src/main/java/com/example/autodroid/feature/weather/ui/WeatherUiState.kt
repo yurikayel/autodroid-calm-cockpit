@@ -37,6 +37,7 @@ data class WeatherUiState(
     val mapTapFetch: FetchStatus = FetchStatus.Idle,
     val deviceLocation: Location? = null,
     val isDriving: Boolean = false,
+    val noKeyboard: Boolean = false,
     val activeRoute: Route? = null,
     val routeForecast: RouteWeatherForecast? = null,
     val shareInProgress: Boolean = false
@@ -46,6 +47,9 @@ data class WeatherUiState(
         get() = (destination as? WeatherDestination.Detail)?.location
 
     val isSearching: Boolean get() = search is SearchUiState.Loading
+
+    /** Free-keyboard search is disabled while driving or when `UX_RESTRICTIONS_NO_KEYBOARD` is active. */
+    val isSearchInputEnabled: Boolean get() = !isDriving && !noKeyboard
 
     /** Detail is showing a forecast with at least one day, so there is something to share. */
     val canShare: Boolean
