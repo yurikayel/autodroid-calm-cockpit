@@ -5,8 +5,9 @@ import com.example.autodroid.domain.repository.TelemetryRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,23 +31,32 @@ enum class UnknownSpeedPolicy {
 }
 
 /**
- * Stand-in for CarUxRestrictionsManager: on a real head unit the platform decides when
- * the driving state is "moving" and which restrictions apply. Here it is derived from speed.
+ * Combines platform UX restrictions ([UxRestrictionsSource], backed by `CarUxRestrictionsManager`
+ * on AAOS) with vehicle speed and [UnknownSpeedPolicy].
  *
- * Shared WhileSubscribed: when no screen observes driving state (app in background), the upstream
- * telemetry (fake ticker / CarPropertyManager callbacks) stops too. Every consumer collects
- * [isDriving]; nothing reads `.value` without a subscriber.
+ * Fail-closed: `requiresDistractionOptimization == true` forces driving mode even at 0 km/h. When
+ * restrictions are unavailable (`null`) or report unrestricted, the speed threshold and
+ * [UnknownSpeedPolicy] remain in effect so platform gaps never relax safety restrictions.
+ *
+ * Shared `WhileSubscribed`: when no screen observes driving state (app in background), both
+ * upstream telemetry and the `CarUxRestrictionsManager` listener stop after [STOP_TIMEOUT_MS].
+ * Every consumer collects [isDriving]; nothing reads `.value` without a subscriber.
  */
 @Singleton
 class DrivingStateManager @Inject constructor(
     telemetryRepository: TelemetryRepository,
     @ApplicationScope scope: CoroutineScope,
-    private val unknownSpeedPolicy: UnknownSpeedPolicy
+    private val unknownSpeedPolicy: UnknownSpeedPolicy,
+    uxRestrictionsSource: UxRestrictionsSource = UnavailableUxRestrictionsSource
 ) {
     private val unknownIsDriving = unknownSpeedPolicy == UnknownSpeedPolicy.TREAT_AS_DRIVING
 
-    val isDriving: StateFlow<Boolean> = telemetryRepository.vehicleState
-        .map { state -> state.speedKmh?.let { it > DRIVING_SPEED_THRESHOLD_KMH } ?: unknownIsDriving }
+    val isDriving: StateFlow<Boolean> = combine(
+        telemetryRepository.vehicleState,
+        uxRestrictionsSource.observe().onStart { emit(null) }.distinctUntilChanged()
+    ) { state, restrictions ->
+        resolveIsDriving(state.speedKmh, restrictions, unknownIsDriving)
+    }
         .distinctUntilChanged()
         // Before the first reading the speed is unknown too, so start from the same policy.
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), unknownIsDriving)
@@ -54,5 +64,15 @@ class DrivingStateManager @Inject constructor(
     companion object {
         const val DRIVING_SPEED_THRESHOLD_KMH = 5f
         private const val STOP_TIMEOUT_MS = 5_000L
+
+        internal fun resolveIsDriving(
+            speedKmh: Float?,
+            restrictions: UxRestrictionsSnapshot?,
+            unknownIsDriving: Boolean
+        ): Boolean {
+            val restricted = restrictions?.requiresDistractionOptimization == true
+            val speedIsDriving = speedKmh?.let { it > DRIVING_SPEED_THRESHOLD_KMH } ?: unknownIsDriving
+            return restricted || speedIsDriving
+        }
     }
 }
