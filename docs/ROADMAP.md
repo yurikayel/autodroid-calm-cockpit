@@ -60,7 +60,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Item | Effort | Notes |
 | --- | --- | --- |
 | R8 gate in CI: `assembleRelease` + `lintRelease` with a debug-signed release, plus an APK size report | S | **Partial (`assembleRelease` R8 check done, PR #21).** Unsigned `assembleRelease` exercises `proguard-rules.pro` in CI; `lintRelease` and APK size report still pending. |
-| Lint baseline burn-down | M | 38 of the 61 entries are version nags, which Renovate will cover. Fix the 23 real ones, including the unused `backup_rules` and `data_extraction_rules` that should be wired into the manifest. Then delete the baseline. |
+| Lint baseline burn-down | M | 38 of the 61 entries are version nags, which Renovate will cover. Fix the remaining real ones (down from 23 to 21 after wiring `backup_rules` and `data_extraction_rules` into the manifest and removing their `UnusedResources` entries). Then delete the baseline. |
 | Detekt, ktlint (with compose-rules) and Kover through `build-logic` convention plugins | M | The formatting commit needs a freeze window. Start Kover as report-only, then ratchet a coverage floor. |
 | Roborazzi matrix: brand × light/dark × en/pt × font scale × AAOS sizes, with `verifyRoborazzi` in CI | M | Replaces `GaugeCardSnapshotTest`, which captures no image today. |
 | Unit gaps: `VoiceEngines` fakes, pt-BR parser cases, `RadioPlaybackService`, `DrivingStateManager` contract | M | |
@@ -69,7 +69,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Product flavors `demo` / `car` with per-variant Hilt modules, replacing the runtime `USE_CAR_TELEMETRY` flag | M | Shows build variants, source sets and per-variant DI |
 | Turbine for Flow tests and Hilt integration tests (`@HiltAndroidTest`) | S–M | |
 | Gradle configuration cache and build cache | S | Turn on in `gradle.properties` and CI; fix whatever is incompatible |
-| Security hygiene: `network_security_config` (no cleartext), wire up the backup and data-extraction rules, a check for PII in logs | S | |
+| Security hygiene: `network_security_config` (no cleartext), wire up the backup and data-extraction rules, a check for PII in logs | S | **Partial (backup rules wired).** Allowlist-only `backup_rules.xml` and `data_extraction_rules.xml` wired into `AndroidManifest.xml` (only `theme_preferences.preferences_pb` included). `network_security_config` and PII-in-logs check still pending. |
 
 ## M4: Architecture consolidation
 
@@ -105,7 +105,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Voice via the system assistant (media play-from-search); the orb becomes a parked or demo feature | M | |
 | Nightly AAOS AVD job (non-required) | L | Smoke tests for the Hilt graph, nav graph, `RadioPlaybackService` and Room migrations. Add a VHAL property injection recipe. |
 | Release workflow | M | A `v*` tag builds a signed AAB and APK and creates a GitHub Release with generated notes. The keystore lives in secrets and the version comes from the tag. |
-| `docs/THIRD_PARTY.md` and stream licensing | S | Contact Radio Paradise before publishing a public binary. Review the Nominatim and OSRM usage policies. |
+| `docs/THIRD_PARTY.md` and stream licensing | S | **Partial (`docs/THIRD_PARTY.md` done).** Documents SPDX licenses for `libs.versions.toml` and external services, linked from `README.md`. Contact Radio Paradise and review Nominatim/OSRM usage policies before publishing a public binary. |
 | Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | **`v1.2.0` prepared (`versionCode = 3`, `versionName = "1.2.0"`).** Tag/release pending after merge; `v2.0.0` pending M2–M5. |
 
 ## M7: Storytelling

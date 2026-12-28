@@ -138,4 +138,4 @@ This repository uses Gitflow (`feature/*` -> `develop` -> `main`). See [CONTRIBU
 
 ## License
 
-[MIT](LICENSE). Radio streams belong to their broadcasters and are used here for demonstration only. Check each station's terms before any public distribution.
+[MIT](LICENSE). Third-party library licenses and external service notes are listed in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). Radio streams belong to their broadcasters and are used here for demonstration only. Check each station's terms before any public distribution.

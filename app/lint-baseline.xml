@@ -593,28 +593,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.xml.backup_rules` appears to be unused"
-        errorLine1="&lt;full-backup-content>"
-        errorLine2="^">
-        <location
-            file="src/main/res/xml/backup_rules.xml"
-            line="8"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.xml.data_extraction_rules` appears to be unused"
-        errorLine1="&lt;data-extraction-rules>"
-        errorLine2="^">
-        <location
-            file="src/main/res/xml/data_extraction_rules.xml"
-            line="6"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.drawable.ic_weather_mark_mono` appears to be unused"
         errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
