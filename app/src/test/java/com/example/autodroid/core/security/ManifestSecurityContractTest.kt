@@ -37,6 +37,34 @@ class ManifestSecurityContractTest {
     }
 
     @Test
+    fun `application wires networkSecurityConfig and disables cleartext traffic`() {
+        val manifest = parseXml(mainFile("AndroidManifest.xml"))
+        val application = manifest.getElementsByTagName("application").item(0) as Element
+
+        assertEquals(
+            "@xml/network_security_config",
+            application.androidAttr("networkSecurityConfig")
+        )
+        assertFalse(
+            "application must not enable usesCleartextTraffic",
+            application.androidAttr("usesCleartextTraffic") == "true"
+        )
+
+        val config = parseXml(mainFile("res/xml/network_security_config.xml")).documentElement
+        assertEquals("network-security-config", config.tagName)
+        val baseConfigs = config.childElements().filter { it.tagName == "base-config" }
+        assertEquals("expected exactly one <base-config>", 1, baseConfigs.size)
+        assertEquals("false", baseConfigs.single().getAttribute("cleartextTrafficPermitted"))
+        val cleartextDomains = config.childElements()
+            .filter { it.tagName == "domain-config" }
+            .filter { it.getAttribute("cleartextTrafficPermitted") == "true" }
+        assertTrue(
+            "unexpected cleartext <domain-config> entries: ${cleartextDomains.size}",
+            cleartextDomains.isEmpty()
+        )
+    }
+
+    @Test
     fun `backup_rules uses allowlist-only policy excluding weather_database`() {
         val doc = parseXml(mainFile("res/xml/backup_rules.xml"))
         val root = doc.documentElement
