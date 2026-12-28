@@ -1,13 +1,14 @@
 # AutoDroid
 
 [![CI](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.2.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-An Android Automotive OS (AAOS) app: a multi-brand **Calm Cockpit** with vehicle telemetry, a voice companion, Media3 internet radio, route-aware weather, and UI that respects driving restrictions.
+An Android Automotive OS (AAOS) app (**v1.2.0**): a multi-brand **Calm Cockpit** with vehicle telemetry, a voice companion, Media3 internet radio, route-aware weather, and UI that respects driving restrictions.
 
-It runs on a standard emulator. Vehicle telemetry is simulated behind a repository interface so the platform source (`CarPropertyManager`) can be swapped in without touching the UI or the domain rules. Radio streams, geocoding, routing and forecasts use real network services.
+It runs on a standard emulator. Vehicle telemetry is simulated behind a repository interface in debug builds so the platform source (`CarPropertyManager`, default in release) can be swapped in without touching the UI or the domain rules. Driving UX restrictions read from `CarUxRestrictionsManager` when available, with a fail-closed speed fallback. Radio streams, geocoding, routing and forecasts use real network services.
 
-**Stack:** Kotlin 2.2 · Jetpack Compose + Material 3 Expressive · Hilt · Room (versioned migrations, exported schemas) · WorkManager · DataStore · Retrofit / OkHttp / kotlinx.serialization · Media3 (`MediaSessionService`) · MapLibre · Coil · R8 release builds · GitHub Actions CI (unit tests, lint, assemble).
+**Stack:** Kotlin 2.2 · Jetpack Compose + Material 3 Expressive · Hilt · Room (versioned migrations, exported schemas) · WorkManager · DataStore · Retrofit / OkHttp / kotlinx.serialization · Media3 (`MediaSessionService`) · MapLibre · Coil · R8 release builds · GitHub Actions CI (unit tests, lint, debug assemble, unsigned release R8 check, `~/.m2` cache).
 
 ## UI principles (Design for Driving + Material 3 Expressive)
 
@@ -16,8 +17,8 @@ It runs on a standard emulator. Vehicle telemetry is simulated behind a reposito
 | Glanceable in ~2 s | Large speed numerals (Outfit + tabular figures), short labels, bento tiles |
 | Touch targets ≥ 76 dp (car) / ≥ 56 dp (phone) | `LocalCarDimens`; station rows 96 dp wide / 72 dp compact |
 | Spacing ≥ 23 dp (car) / 12 dp (phone) | `targetSpacing` from compact or wide tokens |
-| Night = negative polarity | Every brand has full light **and** dark schemes; Harbor no longer light-only |
-| Focus while moving | Secondary tiles collapse, motion switches to `MotionScheme.standard()`, ambient glow freezes, VoiceOrb pulse stops, radio list caps with a dimmed “more when parked” footer |
+| Night = negative polarity & WCAG 2.1 AA | Every brand has full light **and** dark schemes verified by `ColorContrastTest` (`≥ 4.5:1` text, `≥ 3.0:1` UI boundaries); Harbor no longer light-only |
+| Focus while moving | Secondary tiles collapse, motion switches to `MotionScheme.standard()`, ambient glow freezes, VoiceOrb pulse stops, search disables typing on `noKeyboard`, radio list caps via `maxCumulativeContentItems` with a dimmed “more when parked” footer |
 | Motion as feedback | `MaterialExpressiveTheme` + `MotionScheme.expressive()` when parked; shape-morphing `VoiceOrb` |
 | Adaptive shell | `NavigationSuiteScaffold` (rail on wide / landscape, bar on phone); radio uses `ListDetailPaneScaffold` on wide screens |
 
@@ -27,9 +28,10 @@ Brand themes are fictional: **Northwind**, **Summit**, **Harbor**. Theme switchi
 
 | Area | What to look at |
 | --- | --- |
-| Multi-brand theming | Three complete Material 3 color roles (containers, outline, surface tiers) × day/night |
+| Multi-brand theming | Three complete Material 3 color roles (containers, outline, surface tiers) × day/night; WCAG 2.1 AA enforced across all 6 schemes by `ColorContrastTest` |
 | Drive screen | Canvas speed arc, energy ring, now-playing with 76 dp controls, driving status pill |
-| UX restrictions | `DrivingStateManager` + `LimitBrowsingWhileDrivingUseCase`; UI mode change, not only hiding RPM |
+| UX restrictions | `DrivingStateManager` backed by `CarUxRestrictionsManager` (via `UxRestrictionsSource` seam) + `LimitBrowsingWhileDrivingUseCase`; surfaces `noKeyboard` (disables weather search input) and `maxCumulativeContentItems` (caps radio list) |
+| Backup security | `allowBackup="true"` with allowlist-only `backup_rules.xml` and `data_extraction_rules.xml` (only UI theme DataStore; excludes `weather_database` and future prefs/tokens), enforced by `ManifestSecurityContractTest` |
 | List / detail | Loading (`LoadingIndicator`), empty, error + Retry, detail ViewModel with assisted injection |
 | Navigation | Type-safe routes; suite scaffold + list-detail on large width |
 | Voice | Morphing orb by `VoiceState`; transcript capsule; SpeechRecognizer / TTS with simulation fallback |
@@ -65,15 +67,16 @@ flowchart LR
 
 ### Simulated vs. real
 
-| In this POC | On a real head unit |
-| --- | --- |
-| `FakeTelemetryRepository` | `CarPropertyManager` / VHAL for speed, fuel, gear, RPM |
-| `DrivingStateManager` (speed > 5 km/h) | `CarUxRestrictionsManager` |
-| Cap at 4 stations while moving | `getMaxCumulativeContentItems()` under `LIMIT_CONTENT` |
-| Curated HTTPS stream catalog played through Media3 (`DemoScenarioStore` adds Empty / Error states in debug) | Broadcast / station directory API with the same `Result` contract |
+| Component | Status | Notes |
+| --- | --- | --- |
+| `CarUxRestrictionsManager` (`DrivingStateManager`) | **Real** (with fallback) | Reads `isRequiresDistractionOptimization`, `UX_RESTRICTIONS_NO_KEYBOARD`, and `maxCumulativeContentItems` through `UxRestrictionsSource` / `CarUxRestrictionsBridge` ([ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md)). When `android.car` is unavailable, disconnected, or returns `null`/unrestricted, falls back to the 5 km/h speed threshold and fail-closed `UnknownSpeedPolicy` (`TREAT_AS_DRIVING` on automotive/real telemetry). |
+| Radio list cap while moving | **Real** (`maxCumulativeContentItems`) | Uses platform `maxCumulativeContentItems` under `LIMIT_CONTENT`, falling back to `4` (`MAX_ITEMS_WHILE_DRIVING`) when unavailable or unlimited. |
+| Vehicle telemetry (`TelemetryRepository`) | **Simulated** (debug) / **Real** (release) | `FakeTelemetryRepository` by default in debug; `CarTelemetryRepository` (`CarPropertyManager` / VHAL) by default in release (`-Pautodroid.carTelemetry=true\|false`). |
+| Radio station catalog & demo states | **Curated HTTPS + Media3** | Real HTTPS streams played through Media3 `MediaSessionService` (`DemoScenarioStore` adds Empty / Error states in debug). Swap in a broadcast/directory API with the same `Result` contract. |
 
 ## Decisions and trade-offs
 
+- **UX restrictions seam & contrast gate.** See [ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md): pure-JVM `UxRestrictionsSource` seam, single 5 s `WhileSubscribed` stop timeout across upstream/downstream flows, fail-closed `UnknownSpeedPolicy`, and automated WCAG 2.1 AA verification across all 6 schemes.
 - **Single module, layered by package.** Next step: `:core:designsystem`, `:domain`, feature modules.
 - **Toolchain:** AGP 9.1, Gradle 9.3.1, Kotlin 2.2.21 (built-in Kotlin opted out for Hilt/KSP stability), Compose BOM 2026.08.00 with **material3 1.5.0-alpha28** so `MaterialExpressiveTheme` / `MotionScheme` are public. `android.builtInKotlin=false` until AGP 10 removes the escape hatch.
 - **Expressive APIs** are still alpha-flagged in places; opt-in is isolated in `core/designsystem` and feature UI.
@@ -86,9 +89,9 @@ flowchart LR
 ./gradlew testDebugUnitTest
 ```
 
-Local JVM tests (JUnit, Robolectric, MockK, coroutines-test, MockWebServer) cover ViewModels, the driving-restriction use case, voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
+**329 local JVM unit tests** (JUnit, Robolectric, MockK, coroutines-test, MockWebServer) cover ViewModels, `DrivingStateManager` and `CarUxRestrictionsSource`, `LimitBrowsingWhileDrivingUseCase`, WCAG 2.1 AA contrast (`ColorContrastTest`), manifest/backup allowlist contracts (`ManifestSecurityContractTest`), voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
 
-CI runs `testDebugUnitTest lintDebug assembleDebug` on every pull request.
+CI caches Robolectric runtime jars in `~/.m2/repository` and runs `testDebugUnitTest lintDebug assembleDebug` plus an unsigned `assembleRelease` R8 check on every pull request.
 
 ## Build and run
 
@@ -130,7 +133,7 @@ From Drive, tap the orb or use simulation: *“what is the weather”*, *“weat
 
 For a map of the Android concepts in this codebase and where each one lives, see [docs/SHOWCASE.md](docs/SHOWCASE.md).
 
-See the [roadmap](docs/ROADMAP.md): real driving restrictions (`CarUxRestrictionsManager`), design system and pt-BR, quality gates (Roborazzi, Detekt, Kover, R8 in CI), modularisation, Baseline Profiles and a signed release.
+See the [roadmap](docs/ROADMAP.md) and [v1.2.0 release notes](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.2.0): `CarDrivingStateManager`, runtime permission re-subscription, design system and pt-BR, additional quality gates (Roborazzi, Detekt, Kover), modularisation, Baseline Profiles and a signed release.
 
 ## Contributing
 

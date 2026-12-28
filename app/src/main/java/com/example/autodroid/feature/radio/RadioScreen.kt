@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -347,7 +348,7 @@ private fun RestrictedFooter(hiddenCount: Int) {
                 }
             )
             Text(
-                text = stringResource(R.string.radio_hidden_count, hiddenCount),
+                text = pluralStringResource(R.plurals.radio_hidden_count, hiddenCount, hiddenCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
