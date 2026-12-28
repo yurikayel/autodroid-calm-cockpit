@@ -30,8 +30,9 @@ object DrivingSafetyPolicy {
      * Resolves whether driving restrictions apply.
      *
      * Fail-closed: [UxRestrictionsSnapshot.requiresDistractionOptimization] forces driving mode
-     * even at 0 km/h. When restrictions are unavailable (`null`) or unrestricted, the speed
-     * threshold and [unknownIsDriving] remain in effect so platform gaps never relax safety.
+     * even at 0 km/h. When restrictions are unavailable (`null`) or unrestricted, non-null finite
+     * non-negative speeds use [DRIVING_SPEED_THRESHOLD_KMH]; `null`, non-finite (`NaN`, `±Inf`),
+     * and negative speeds are treated as unknown and obey [unknownIsDriving].
      */
     fun resolveIsDriving(
         speedKmh: Float?,
@@ -39,7 +40,11 @@ object DrivingSafetyPolicy {
         unknownIsDriving: Boolean
     ): Boolean {
         val restricted = restrictions?.requiresDistractionOptimization == true
-        val speedIsDriving = speedKmh?.let { it > DRIVING_SPEED_THRESHOLD_KMH } ?: unknownIsDriving
+        val speedIsDriving = if (speedKmh != null && speedKmh.isFinite() && speedKmh >= 0f) {
+            speedKmh > DRIVING_SPEED_THRESHOLD_KMH
+        } else {
+            unknownIsDriving
+        }
         return restricted || speedIsDriving
     }
 }

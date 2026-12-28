@@ -42,24 +42,36 @@ class DrivingSafetyPolicyTest {
 
     @Test
     fun `resolveIsDriving applies speed threshold when restrictions are null or unrestricted`() {
-        val unrestricted = DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT
+        val restrictionsCases = listOf(null, DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT)
+        val policies = listOf(UnknownSpeedPolicy.TREAT_AS_DRIVING, UnknownSpeedPolicy.TREAT_AS_PARKED)
 
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = 0f, restrictions = null, unknownIsDriving = true))
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = 5f, restrictions = null, unknownIsDriving = true))
-        assertTrue(DrivingSafetyPolicy.resolveIsDriving(speedKmh = 5.01f, restrictions = null, unknownIsDriving = false))
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = -1f, restrictions = unrestricted, unknownIsDriving = true))
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = 5f, restrictions = unrestricted, unknownIsDriving = true))
-        assertTrue(DrivingSafetyPolicy.resolveIsDriving(speedKmh = 5.01f, restrictions = unrestricted, unknownIsDriving = false))
+        for (restrictions in restrictionsCases) {
+            for (policy in policies) {
+                val unknownIsDriving = policy == UnknownSpeedPolicy.TREAT_AS_DRIVING
+                assertFalse("0f ($policy)", DrivingSafetyPolicy.resolveIsDriving(0f, restrictions, unknownIsDriving))
+                assertFalse("5f ($policy)", DrivingSafetyPolicy.resolveIsDriving(5f, restrictions, unknownIsDriving))
+                assertTrue("5.01f ($policy)", DrivingSafetyPolicy.resolveIsDriving(5.01f, restrictions, unknownIsDriving))
+            }
+        }
     }
 
     @Test
-    fun `resolveIsDriving uses unknownIsDriving when speed is null and not platform-restricted`() {
-        val unrestricted = DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT
+    fun `resolveIsDriving treats non-finite and negative speeds as unknown under both policies`() {
+        val unknownSpeeds = listOf(null, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -1f)
+        val restrictionsCases = listOf(null, DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT)
 
-        assertTrue(DrivingSafetyPolicy.resolveIsDriving(speedKmh = null, restrictions = null, unknownIsDriving = true))
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = null, restrictions = null, unknownIsDriving = false))
-        assertTrue(DrivingSafetyPolicy.resolveIsDriving(speedKmh = null, restrictions = unrestricted, unknownIsDriving = true))
-        assertFalse(DrivingSafetyPolicy.resolveIsDriving(speedKmh = null, restrictions = unrestricted, unknownIsDriving = false))
+        for (speed in unknownSpeeds) {
+            for (restrictions in restrictionsCases) {
+                assertTrue(
+                    "speed=$speed restrictions=$restrictions fail-closed",
+                    DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving = true)
+                )
+                assertFalse(
+                    "speed=$speed restrictions=$restrictions fail-open",
+                    DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving = false)
+                )
+            }
+        }
     }
 
     @Test
