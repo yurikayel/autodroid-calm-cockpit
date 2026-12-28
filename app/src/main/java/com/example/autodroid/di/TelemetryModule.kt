@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.example.autodroid.BuildConfig
 import com.example.autodroid.core.automotive.UnknownSpeedPolicy
+import com.example.autodroid.core.automotive.UxRestrictionsSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.autodroid.data.repository.CarTelemetryRepository
 import com.example.autodroid.data.repository.FakeTelemetryRepository
 import com.example.autodroid.data.telemetry.CarPropertyManagerSource
+import com.example.autodroid.data.telemetry.CarUxRestrictionsSource
 import com.example.autodroid.data.telemetry.VehiclePropertySource
 import com.example.autodroid.domain.repository.TelemetryRepository
 import dagger.Binds
@@ -58,4 +60,7 @@ object TelemetryModule {
 abstract class VehiclePropertySourceModule {
     @Binds
     abstract fun bindVehiclePropertySource(source: CarPropertyManagerSource): VehiclePropertySource
+
+    @Binds
+    abstract fun bindUxRestrictionsSource(source: CarUxRestrictionsSource): UxRestrictionsSource
 }
