@@ -81,7 +81,10 @@
 
     <!-- UX restrictions -->
     <string name="radio_more_when_parked">More stations available when parked</string>
-    <string name="radio_hidden_count">%1$d hidden</string>
+    <plurals name="radio_hidden_count">
+        <item quantity="one">%1$d hidden</item>
+        <item quantity="other">%1$d hidden</item>
+    </plurals>
     <string name="keyboard_paused_while_driving">Keyboard paused while driving</string>
 </resources>
 
