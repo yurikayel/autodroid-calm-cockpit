@@ -24,17 +24,17 @@ Effort: **S** about a day, **M** a few days, **L** a week or more. Milestones ru
 | Fix the fail-open driving state in #16 before merge | S | With real telemetry, speed starts out unknown, so `DrivingStateManager` treats the car as parked. Treat unknown as moving when running on a car. |
 | Check `CAR_ENGINE_DETAILED` (RPM) in #16 | S | It is likely signature or privileged, not dangerous. If so, document RPM as unavailable and stop requesting it. |
 | Merge #15, then #16 | S | Both have CI green. |
-| Cache `~/.m2` in CI and align the Robolectric `sdk` with the docs | S | Fixes the android-all download flake (`MavenArtifactFetcher`). It also matters for Renovate later. |
-| Telemetry lifecycle: change `SharingStarted.Eagerly` to `WhileSubscribed` | S | The 10 Hz telemetry and the `CarPropertyManager` callback currently keep running while the app is in the background. |
+| Cache `~/.m2` in CI and align the Robolectric `sdk` with the docs | S | **Done (`~/.m2` cache, PR #24).** Caches Robolectric runtime jars in CI. Aligning Robolectric `sdk` docs remains to verify. |
+| Telemetry lifecycle: change `SharingStarted.Eagerly` to `WhileSubscribed` | S | **Done (`DrivingStateManager`, `CarTelemetryRepository`, `FakeTelemetryRepository`, `RadioViewModel`).** `DrivingStateManager` uses `WhileSubscribed(0L)` upstream + `WhileSubscribed(5_000)` downstream (ADR-0005). |
 | Repo hygiene | S | Remove `push_prs.ps1` and keep `lobby.md` out of the repo. Prune merged branches and the backup tag. Turn on auto-delete of head branches. Add GitHub topics. |
 
 ## M1: Real driving safety (AAOS platform)
 
 | Item | Effort | Notes |
 | --- | --- | --- |
-| `CarUxRestrictionsManager` + `CarDrivingStateManager` behind the `DrivingStateManager` seam | M | The UI gets max content items and a no-keyboard flag from the platform. The 5 km/h heuristic becomes the fallback for phones. |
+| `CarUxRestrictionsManager` + `CarDrivingStateManager` behind the `DrivingStateManager` seam | M | **Done (`CarUxRestrictionsManager`, PR #22, ADR-0005).** `UxRestrictionsSource` + `CarUxRestrictionsBridge` with fail-closed `UnknownSpeedPolicy`. `CarDrivingStateManager` not yet wired. |
 | Car permission flow (`CAR_SPEED`, `CAR_ENERGY`, `CAR_POWERTRAIN`) with re-subscribe on grant | S–M | Today permissions are checked only once, at subscribe. |
-| Restrict text input and share while driving | S | `MainActivity` declares `distractionOptimized`, so the weather search field and share must follow the restrictions. |
+| Restrict text input and share while driving | S | **Partial (UI restrictions done, PR #24).** `noKeyboard` disables/annotates weather search and `maxCumulativeContentItems` caps radio browsing. Share restriction still pending. |
 | ADR: full AAOS app vs Car App Library vs media-only | S | State the Play position honestly: the cockpit is an OEM or sideload demo, and the radio is the Play-shaped surface. |
 | ADR: telemetry repository and the `USE_CAR_TELEMETRY` flag | S | |
 
@@ -44,7 +44,7 @@ These PRs are split so they can run in parallel where files do not overlap.
 
 | PR | Item | Effort | Order |
 | --- | --- | --- | --- |
-| A | Contrast fixes: Harbor light primary is 2.48:1, Northwind dark secondary is 3.72:1. Add a JVM contrast test over all 6 schemes and a dark launch window in `values-night` | S | Can start now |
+| A | Contrast fixes: Harbor light primary is 2.48:1, Northwind dark secondary is 3.72:1. Add a JVM contrast test over all 6 schemes and a dark launch window in `values-night` | S | **Contrast & test done (PR #24, ADR-0005).** Harbor light `primary` `2.48:1 → 6.29:1`, Northwind dark `secondary` `3.72:1 → 6.90:1`, enforced by `ColorContrastTest`. Dark launch window in `values-night` still pending. |
 | G | Adaptive launcher icon with a monochrome layer; persist the chosen brand in DataStore | S | Can start now |
 | B | Delete the dead weather theme (`WeatherRecommenderTheme`, `Type.kt`, `ThemeCycle`, `ThemePreferences`, `FirstRunThemeSettler`). Move the flyer pastel colors into `ShareWeatherFlyer.kt` | S | After #15 |
 | C | Extract strings from Drive, Radio, the shell, the route timeline and the voice replies, with plurals and unit formats. Keep the English values byte-identical, because tests assert them | M | After #15 and #16 |
@@ -59,7 +59,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 
 | Item | Effort | Notes |
 | --- | --- | --- |
-| R8 gate in CI: `assembleRelease` + `lintRelease` with a debug-signed release, plus an APK size report | S | Today the keep rules in `proguard-rules.pro` are never exercised. |
+| R8 gate in CI: `assembleRelease` + `lintRelease` with a debug-signed release, plus an APK size report | S | **Partial (`assembleRelease` R8 check done, PR #21).** Unsigned `assembleRelease` exercises `proguard-rules.pro` in CI; `lintRelease` and APK size report still pending. |
 | Lint baseline burn-down | M | 38 of the 61 entries are version nags, which Renovate will cover. Fix the 23 real ones, including the unused `backup_rules` and `data_extraction_rules` that should be wired into the manifest. Then delete the baseline. |
 | Detekt, ktlint (with compose-rules) and Kover through `build-logic` convention plugins | M | The formatting commit needs a freeze window. Start Kover as report-only, then ratchet a coverage floor. |
 | Roborazzi matrix: brand × light/dark × en/pt × font scale × AAOS sizes, with `verifyRoborazzi` in CI | M | Replaces `GaugeCardSnapshotTest`, which captures no image today. |
@@ -77,10 +77,10 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | --- | --- | --- |
 | Rename the package `com.example.autodroid` → `io.github.yurikayel.autodroid` | S | Freeze window. Covers sources, the namespace, the Room schema directory and the ProGuard rules. |
 | Move shared infrastructure out of `feature/weather` | M | The shared OkHttp/Json, dispatchers, Clock, CrashReporter and connectivity go to `core/network`, `core/common` and `core/location`. Also fix the dependency-rule violations: designsystem→dashboard, dashboard→weather location, weather→`data.preferences`. |
-| ADR 0005: one error and state contract | M | `Result`/`AppError` + `UiText` across radio and navigation, and one `UiState` per screen. |
+| ADR 0006: one error and state contract | M | `Result`/`AppError` + `UiText` across radio and navigation, and one `UiState` per screen. (ADR-0005 covers UX restrictions and WCAG contrast.) |
 | Slim the hotspots | M | Move voice intents out of `DashboardViewModel`. Continue ADR 0004 for `WeatherViewModel` (524 lines) and `WeatherScreen` (610 lines). |
 | Modularise in three PRs | L | First `:core:designsystem`, then the other `:core:*` modules and a pure-JVM `:domain`, then `:feature:*`. Add Konsist or a module-graph check in CI. |
-| Retroactive ADRs 0006+ | S–M | Single module (superseded), the material3 alpha and `builtInKotlin=false`, fakes over mocks, the Media3 catalog. |
+| Retroactive ADRs 0007+ | S–M | Single module (superseded), the material3 alpha and `builtInKotlin=false`, fakes over mocks, the Media3 catalog. |
 | Survive process death: `SavedStateHandle` in the ViewModels, plus a test that recreates them | S–M | |
 | Offline-first radio: Room as the single source of truth, plus favourites | M | A classic senior interview topic |
 | Optional: turn the pure-JVM `:domain` into a KMP module | M | Only if a companion app justifies it; record the reasoning in an ADR either way |
@@ -106,7 +106,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Nightly AAOS AVD job (non-required) | L | Smoke tests for the Hilt graph, nav graph, `RadioPlaybackService` and Room migrations. Add a VHAL property injection recipe. |
 | Release workflow | M | A `v*` tag builds a signed AAB and APK and creates a GitHub Release with generated notes. The keystore lives in secrets and the version comes from the tag. |
 | `docs/THIRD_PARTY.md` and stream licensing | S | Contact Radio Paradise before publishing a public binary. Review the Nominatim and OSRM usage policies. |
-| Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | `main` is 26 commits behind `develop`. |
+| Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | **`v1.2.0` prepared (`versionCode = 3`, `versionName = "1.2.0"`).** Tag/release pending after merge; `v2.0.0` pending M2–M5. |
 
 ## M7: Storytelling
 
