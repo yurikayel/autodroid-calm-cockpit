@@ -388,39 +388,6 @@
 
     <issue
         id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val widthDp = LocalConfiguration.current.screenWidthDp"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/core/designsystem/CarDimens.kt"
-            line="83"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    LocalConfiguration.current.screenWidthDp >= WideLayoutBreakpointDp"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/core/designsystem/CarDimens.kt"
-            line="89"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val dimens = CarDimens.forWidth(LocalConfiguration.current.screenWidthDp)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/core/designsystem/Theme.kt"
-            line="39"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
         message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
         errorLine1="    val peekHeight = LocalConfiguration.current.screenHeightDp.dp * peekFraction"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
