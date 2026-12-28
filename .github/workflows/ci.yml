@@ -43,7 +43,7 @@ jobs:
             m2-robolectric-${{ runner.os }}-
 
       - name: Unit tests, lint and assemble
-        run: ./gradlew :core:car:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+        run: ./gradlew :core:car:test :core:domain:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
 
       - name: Release R8 check (unsigned)
         run: ./gradlew assembleRelease --no-daemon
