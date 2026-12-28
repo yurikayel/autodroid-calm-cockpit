@@ -40,20 +40,22 @@ Brand themes are fictional: **Northwind**, **Summit**, **Harbor**. Theme switchi
 
 ## Architecture
 
-Multi-module Gradle build isolating pure-JVM safety and domain logic from Android/Compose:
+Multi-module Gradle build isolating pure-JVM safety/domain logic and the Compose design system from `:app`:
 
 ```mermaid
 flowchart LR
   App[":app\n(Android / Compose / Hilt / Room)"] --> Domain[":core:domain\n(pure JVM · models, repos, use cases)"]
   Domain --> Car[":core:car\n(pure JVM · DrivingSafetyPolicy, UxRestrictionsSource)"]
+  App --> DS[":core:designsystem\n(Android library · Brand, Color, Typography, Theme, AutoIcons)"]
 ```
 
 - **`:core:car`** (pure JVM, `0` Android/Hilt/Robolectric imports): `DrivingSafetyPolicy` (fail-closed `Float.isFinite()` speed guard: `null`, `NaN`, `±Inf`, and negative speeds are treated as unknown and obey `UnknownSpeedPolicy`) and `UxRestrictionsSource`.
 - **`:core:domain`** (pure JVM, `0` Android/Hilt/Robolectric imports; uses JSR-330 `javax.inject.Inject` only): `RadioStation`, `VehicleState`, `RadioRepository`, `TelemetryRepository`, `GetRadioStationsUseCase`, `GetStationByIdUseCase`, `GetTelemetryUseCase`, and `LimitBrowsingWhileDrivingUseCase`.
+- **`:core:designsystem`** (Android library, Compose + Material 3 Expressive): `Brand`, light/dark color schemes (`Northwind`, `Summit`, `Harbor`), `Outfit` typography & font resources, `CarDimens`, `AutoDroidTheme`, `AmbientBackground`, `AutoIcons`, and `ColorContrastTest` (WCAG 2.1 AA across all 6 schemes).
 - **`:app`** (Android / Compose / Hilt):
 
 ```
-core/        automotive, designsystem, voice, navigation (OSRM), network, media (Media3), demo, common
+core/        automotive, designsystem (app-coupled VoiceOrb / DesignPreviews), voice, navigation (OSRM), network, media (Media3), demo, common
 data/        telemetry (simulated / CarPropertyManager) and radio station repositories
 di/          Hilt modules, application CoroutineScope
 feature/     dashboard (Drive), radio, weather (own data/domain/ui layers: Room, WorkManager sync, Open-Meteo, Nominatim, Wikipedia)
@@ -86,7 +88,7 @@ flowchart LR
 ## Decisions and trade-offs
 
 - **UX restrictions seam & contrast gate.** See [ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md): pure-JVM `UxRestrictionsSource` seam, single 5 s `WhileSubscribed` stop timeout across upstream/downstream flows, fail-closed `UnknownSpeedPolicy`, and automated WCAG 2.1 AA verification across all 6 schemes.
-- **Multi-module pure-JVM core (`:core:car`, `:core:domain`).** Extracted driving-safety policy and core domain contracts out of `:app` with zero Android, Hilt, or Robolectric imports. Next step: `:core:ui` / `:core:designsystem` (WCAG contrast), screenshot tests, and feature modules.
+- **Multi-module core (`:core:car`, `:core:domain`, `:core:designsystem`).** Extracted driving-safety policy and core domain contracts into pure-JVM modules (zero Android/Hilt/Robolectric imports), and design tokens/theme/icons + WCAG 2.1 AA contrast tests into `:core:designsystem`. Next step: screenshot tests (Roborazzi) and feature modules.
 - **Toolchain:** AGP 9.1, Gradle 9.3.1, Kotlin 2.2.21 (built-in Kotlin opted out for Hilt/KSP stability), Compose BOM 2026.08.00 with **material3 1.5.0-alpha28** so `MaterialExpressiveTheme` / `MotionScheme` are public. `android.builtInKotlin=false` until AGP 10 removes the escape hatch.
 - **Expressive APIs** are still alpha-flagged in places; opt-in is isolated in `core/designsystem` and feature UI.
 - **Fakes over mocks** for domain/data; MockK kept for Android-bound voice APIs.
@@ -95,12 +97,12 @@ flowchart LR
 ## Tests
 
 ```
-./gradlew :core:car:test :core:domain:test :app:testDebugUnitTest
+./gradlew :core:car:test :core:domain:test :core:designsystem:testDebugUnitTest :app:testDebugUnitTest
 ```
 
-**336 local unit tests** across three modules (`:core:car:test` `6/6`, `:core:domain:test` `6/6`, `:app:testDebugUnitTest` `324/324`) using JUnit, Robolectric, MockK, coroutines-test, and MockWebServer. They cover `DrivingSafetyPolicy` (including fail-closed `NaN`/`±Inf`/negative speeds), `DrivingStateManager` and `CarUxRestrictionsSource`, `LimitBrowsingWhileDrivingUseCase`, ViewModels, WCAG 2.1 AA contrast (`ColorContrastTest`), manifest/backup allowlist and `network_security_config.xml` (`cleartextTrafficPermitted="false"`) contracts (`ManifestSecurityContractTest`), voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
+**336 local unit tests** across four modules (`:core:car:test` `6/6`, `:core:domain:test` `6/6`, `:core:designsystem:testDebugUnitTest` `1/1`, `:app:testDebugUnitTest` `323/323`) using JUnit, Robolectric, MockK, coroutines-test, and MockWebServer. They cover `DrivingSafetyPolicy` (including fail-closed `NaN`/`±Inf`/negative speeds), `DrivingStateManager` and `CarUxRestrictionsSource`, `LimitBrowsingWhileDrivingUseCase`, ViewModels, WCAG 2.1 AA contrast (`ColorContrastTest`), manifest/backup allowlist and `network_security_config.xml` (`cleartextTrafficPermitted="false"`) contracts (`ManifestSecurityContractTest`), voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
 
-CI caches Robolectric runtime jars in `~/.m2/repository` and runs `:core:car:test :core:domain:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` plus an unsigned `:app:assembleRelease` R8 check on every pull request.
+CI caches Robolectric runtime jars in `~/.m2/repository` and runs `:core:car:test :core:domain:test :core:designsystem:testDebugUnitTest :app:testDebugUnitTest :core:designsystem:lintDebug :app:lintDebug :app:assembleDebug` plus an unsigned `:app:assembleRelease` R8 check on every pull request.
 
 ## Build and run
 

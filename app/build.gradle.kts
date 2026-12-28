@@ -95,6 +95,7 @@ ksp {
 dependencies {
     implementation(project(":core:car"))
     implementation(project(":core:domain"))
+    implementation(project(":core:designsystem"))
 
     val composeBom = platform(libs.androidx.compose.bom)
 
