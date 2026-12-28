@@ -18,7 +18,7 @@ data class UxRestrictionsSnapshot(
 }
 
 /**
- * Seam over `CarUxRestrictionsManager` so [DrivingStateManager] stays pure JVM and testable.
+ * Seam over `CarUxRestrictionsManager` so driving safety policy stays pure JVM and testable.
  *
  * [observe] emits a [UxRestrictionsSnapshot] whenever platform restrictions change, or `null`
  * when `android.car` / `CarUxRestrictionsManager` is unavailable (phone emulator, missing

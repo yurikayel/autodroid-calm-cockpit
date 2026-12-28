@@ -31,3 +31,4 @@ plugins {
 
 rootProject.name = "AutoDroid"
 include(":app")
+include(":core:car")
