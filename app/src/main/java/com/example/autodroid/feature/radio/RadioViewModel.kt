@@ -39,7 +39,11 @@ class RadioViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     val uiState: StateFlow<RadioUiState> =
-        combine(loadResult, drivingStateManager.isDriving) { result, isDriving ->
+        combine(
+            loadResult,
+            drivingStateManager.isDriving,
+            drivingStateManager.uxRestrictions
+        ) { result, isDriving, restrictions ->
             when {
                 result == null -> RadioUiState.Loading
                 result.isFailure -> RadioUiState.Error(
@@ -50,7 +54,11 @@ class RadioViewModel @Inject constructor(
                     if (stations.isEmpty()) {
                         RadioUiState.Empty
                     } else {
-                        val browsing = limitBrowsingWhileDriving(stations, isDriving)
+                        val browsing = limitBrowsingWhileDriving(
+                            stations = stations,
+                            isDriving = isDriving,
+                            maxCumulativeContentItems = restrictions.maxCumulativeContentItems
+                        )
                         RadioUiState.Success(browsing.stations, browsing.hiddenCount)
                     }
                 }

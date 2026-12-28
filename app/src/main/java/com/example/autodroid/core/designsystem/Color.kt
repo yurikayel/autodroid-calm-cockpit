@@ -17,8 +17,8 @@ val NorthwindDarkColors = darkColorScheme(
     onPrimary = Color(0xFF002B5E),
     primaryContainer = Color(0xFF003F87),
     onPrimaryContainer = Color(0xFFD6E3FF),
-    secondary = NorthwindRed,
-    onSecondary = Color.White,
+    secondary = Color(0xFFFF6B63),
+    onSecondary = Color(0xFF410004),
     secondaryContainer = Color(0xFF8B1018),
     onSecondaryContainer = Color(0xFFFFDAD6),
     tertiary = Color(0xFF7DD3FC),
@@ -173,7 +173,7 @@ val HarborDarkColors = darkColorScheme(
 )
 
 val HarborLightColors = lightColorScheme(
-    primary = HarborSky,
+    primary = Color(0xFF00678F),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFC6E7FF),
     onPrimaryContainer = Color(0xFF001E2C),

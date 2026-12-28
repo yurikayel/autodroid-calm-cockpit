@@ -479,7 +479,8 @@ private fun HomeSheetBody(
             onShare = onShare,
             searchQuery = uiState.query,
             isSearching = uiState.isSearching,
-            searchEnabled = !uiState.isDriving,
+            searchEnabled = uiState.isSearchInputEnabled,
+            keyboardPaused = uiState.noKeyboard,
             onQueryChange = onQueryChanged,
             modifier = Modifier
                 .fillMaxWidth()

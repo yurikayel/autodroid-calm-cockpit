@@ -34,6 +34,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Robolectric runtime jars (~/.m2)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: m2-robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: |
+            m2-robolectric-${{ runner.os }}-
+
       - name: Unit tests, lint and assemble
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
 

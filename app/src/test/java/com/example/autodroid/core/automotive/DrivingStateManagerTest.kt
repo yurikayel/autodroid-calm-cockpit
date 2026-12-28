@@ -159,4 +159,59 @@ class DrivingStateManagerTest {
             telemetry.emit(VehicleState(speedKmh = 0f))
             assertFalse("known 0 km/h lifts restriction", manager.isDriving.value)
         }
+
+    @Test
+    fun `uxRestrictions propagates noKeyboard and maxCumulativeContentItems and resets on null`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val telemetry = TestTelemetryRepository(VehicleState(speedKmh = 0f))
+            val restrictions = MutableStateFlow<UxRestrictionsSnapshot?>(null)
+            val uxr = object : UxRestrictionsSource {
+                override fun observe(): Flow<UxRestrictionsSnapshot?> = restrictions
+            }
+            val manager = DrivingStateManager(telemetry, backgroundScope, UnknownSpeedPolicy.TREAT_AS_PARKED, uxr)
+
+            manager.uxRestrictions.test {
+                val initial = awaitItem()
+                assertFalse(initial.noKeyboard)
+                assertEquals(UxRestrictionsSnapshot.UNLIMITED_CONTENT_ITEMS, initial.maxCumulativeContentItems)
+
+                restrictions.value = UxRestrictionsSnapshot(
+                    requiresDistractionOptimization = true,
+                    noKeyboard = true,
+                    maxCumulativeContentItems = 3
+                )
+                val restricted = awaitItem()
+                assertTrue(restricted.requiresDistractionOptimization)
+                assertTrue(restricted.noKeyboard)
+                assertEquals(3, restricted.maxCumulativeContentItems)
+
+                restrictions.value = null
+                val reset = awaitItem()
+                assertFalse(reset.noKeyboard)
+                assertEquals(UxRestrictionsSnapshot.UNLIMITED_CONTENT_ITEMS, reset.maxCumulativeContentItems)
+            }
+        }
+
+    @Test
+    fun `collecting both isDriving and uxRestrictions shares one upstream listener`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var uxrActive = 0
+            val telemetry = TestTelemetryRepository(VehicleState(speedKmh = 0f))
+            val uxr = object : UxRestrictionsSource {
+                override fun observe(): Flow<UxRestrictionsSnapshot?> = MutableStateFlow<UxRestrictionsSnapshot?>(null)
+                    .onStart { uxrActive++ }
+                    .onCompletion { uxrActive-- }
+            }
+            val manager = DrivingStateManager(telemetry, backgroundScope, UnknownSpeedPolicy.TREAT_AS_PARKED, uxr)
+
+            val drivingJob = launch { manager.isDriving.collect {} }
+            val restrictionsJob = launch { manager.uxRestrictions.collect {} }
+            assertEquals(1, uxrActive)
+
+            drivingJob.cancel()
+            restrictionsJob.cancel()
+            advanceTimeBy(5_001)
+            runCurrent()
+            assertEquals(0, uxrActive)
+        }
 }
