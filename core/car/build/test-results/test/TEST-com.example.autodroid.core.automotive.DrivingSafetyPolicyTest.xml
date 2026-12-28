@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-28T14:38:51.669Z" hostname="ARGON18" time="0.338">
+  <properties/>
+  <testcase name="UnknownSpeedPolicy fails open only for fake telemetry on non-automotive devices" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.005"/>
+  <testcase name="resolveIsDriving applies speed threshold when restrictions are null or unrestricted" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.003"/>
+  <testcase name="resolveIsDriving forces driving when platform requires distraction optimization" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.001"/>
+  <testcase name="UxRestrictionsSnapshot defaults match unrestricted unlimited contract" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.001"/>
+  <testcase name="UnavailableUxRestrictionsSource emits single null and completes" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.314"/>
+  <testcase name="resolveIsDriving uses unknownIsDriving when speed is null and not platform-restricted" classname="com.example.autodroid.core.automotive.DrivingSafetyPolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
