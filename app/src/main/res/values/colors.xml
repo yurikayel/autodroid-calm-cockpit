@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches NorthwindDarkColors.background (default brand) for calm dark cold launch. -->
+    <color name="launch_background_night">#FF0B0F14</color>
+</resources>

@@ -31,7 +31,7 @@ Brand themes are fictional: **Northwind**, **Summit**, **Harbor**. Theme switchi
 | Multi-brand theming | Three complete Material 3 color roles (containers, outline, surface tiers) × day/night; WCAG 2.1 AA enforced across all 6 schemes by `ColorContrastTest` |
 | Drive screen | Canvas speed arc, energy ring, now-playing with 76 dp controls, driving status pill |
 | UX restrictions | `DrivingStateManager` backed by `CarUxRestrictionsManager` (via `UxRestrictionsSource` seam) + `LimitBrowsingWhileDrivingUseCase`; surfaces `noKeyboard` (disables weather search input) and `maxCumulativeContentItems` (caps radio list) |
-| Backup security | `allowBackup="true"` with allowlist-only `backup_rules.xml` and `data_extraction_rules.xml` (only UI theme DataStore; excludes `weather_database` and future prefs/tokens), enforced by `ManifestSecurityContractTest` |
+| Backup & network security | `allowBackup="true"` with allowlist-only `backup_rules.xml` and `data_extraction_rules.xml` (only UI theme DataStore; excludes `weather_database` and future prefs/tokens), plus global `network_security_config.xml` (`cleartextTrafficPermitted="false"`), enforced by `ManifestSecurityContractTest` |
 | List / detail | Loading (`LoadingIndicator`), empty, error + Retry, detail ViewModel with assisted injection |
 | Navigation | Type-safe routes; suite scaffold + list-detail on large width |
 | Voice | Morphing orb by `VoiceState`; transcript capsule; SpeechRecognizer / TTS with simulation fallback |
@@ -40,12 +40,21 @@ Brand themes are fictional: **Northwind**, **Summit**, **Harbor**. Theme switchi
 
 ## Architecture
 
-Layering by package inside a single `:app` module:
+Multi-module Gradle build isolating pure-JVM safety and domain logic from Android/Compose:
+
+```mermaid
+flowchart LR
+  App[":app\n(Android / Compose / Hilt / Room)"] --> Domain[":core:domain\n(pure JVM · models, repos, use cases)"]
+  Domain --> Car[":core:car\n(pure JVM · DrivingSafetyPolicy, UxRestrictionsSource)"]
+```
+
+- **`:core:car`** (pure JVM, `0` Android/Hilt/Robolectric imports): `DrivingSafetyPolicy` (fail-closed `Float.isFinite()` speed guard: `null`, `NaN`, `±Inf`, and negative speeds are treated as unknown and obey `UnknownSpeedPolicy`) and `UxRestrictionsSource`.
+- **`:core:domain`** (pure JVM, `0` Android/Hilt/Robolectric imports; uses JSR-330 `javax.inject.Inject` only): `RadioStation`, `VehicleState`, `RadioRepository`, `TelemetryRepository`, `GetRadioStationsUseCase`, `GetStationByIdUseCase`, `GetTelemetryUseCase`, and `LimitBrowsingWhileDrivingUseCase`.
+- **`:app`** (Android / Compose / Hilt):
 
 ```
 core/        automotive, designsystem, voice, navigation (OSRM), network, media (Media3), demo, common
-domain/      models, repository interfaces, use cases
-data/        telemetry (simulated) and radio station repositories
+data/        telemetry (simulated / CarPropertyManager) and radio station repositories
 di/          Hilt modules, application CoroutineScope
 feature/     dashboard (Drive), radio, weather (own data/domain/ui layers: Room, WorkManager sync, Open-Meteo, Nominatim, Wikipedia)
 ```
@@ -69,7 +78,7 @@ flowchart LR
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| `CarUxRestrictionsManager` (`DrivingStateManager`) | **Real** (with fallback) | Reads `isRequiresDistractionOptimization`, `UX_RESTRICTIONS_NO_KEYBOARD`, and `maxCumulativeContentItems` through `UxRestrictionsSource` / `CarUxRestrictionsBridge` ([ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md)). When `android.car` is unavailable, disconnected, or returns `null`/unrestricted, falls back to the 5 km/h speed threshold and fail-closed `UnknownSpeedPolicy` (`TREAT_AS_DRIVING` on automotive/real telemetry). |
+| `CarUxRestrictionsManager` (`DrivingStateManager`) | **Real** (with fallback) | Reads `isRequiresDistractionOptimization`, `UX_RESTRICTIONS_NO_KEYBOARD`, and `maxCumulativeContentItems` through `UxRestrictionsSource` / `CarUxRestrictionsBridge` ([ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md)). When `android.car` is unavailable, disconnected, or returns `null`/unrestricted, falls back to the 5 km/h speed threshold and fail-closed `DrivingSafetyPolicy` (`Float.isFinite()` and `>= 0f` guard; `null`/`NaN`/`±Inf`/negative obey `UnknownSpeedPolicy`, `TREAT_AS_DRIVING` on automotive/real telemetry). |
 | Radio list cap while moving | **Real** (`maxCumulativeContentItems`) | Uses platform `maxCumulativeContentItems` under `LIMIT_CONTENT`, falling back to `4` (`MAX_ITEMS_WHILE_DRIVING`) when unavailable or unlimited. |
 | Vehicle telemetry (`TelemetryRepository`) | **Simulated** (debug) / **Real** (release) | `FakeTelemetryRepository` by default in debug; `CarTelemetryRepository` (`CarPropertyManager` / VHAL) by default in release (`-Pautodroid.carTelemetry=true\|false`). |
 | Radio station catalog & demo states | **Curated HTTPS + Media3** | Real HTTPS streams played through Media3 `MediaSessionService` (`DemoScenarioStore` adds Empty / Error states in debug). Swap in a broadcast/directory API with the same `Result` contract. |
@@ -77,7 +86,7 @@ flowchart LR
 ## Decisions and trade-offs
 
 - **UX restrictions seam & contrast gate.** See [ADR-0005](docs/adr/0005-ux-restrictions-and-wcag-contrast.md): pure-JVM `UxRestrictionsSource` seam, single 5 s `WhileSubscribed` stop timeout across upstream/downstream flows, fail-closed `UnknownSpeedPolicy`, and automated WCAG 2.1 AA verification across all 6 schemes.
-- **Single module, layered by package.** Next step: `:core:designsystem`, `:domain`, feature modules.
+- **Multi-module pure-JVM core (`:core:car`, `:core:domain`).** Extracted driving-safety policy and core domain contracts out of `:app` with zero Android, Hilt, or Robolectric imports. Next step: `:core:ui` / `:core:designsystem` (WCAG contrast), screenshot tests, and feature modules.
 - **Toolchain:** AGP 9.1, Gradle 9.3.1, Kotlin 2.2.21 (built-in Kotlin opted out for Hilt/KSP stability), Compose BOM 2026.08.00 with **material3 1.5.0-alpha28** so `MaterialExpressiveTheme` / `MotionScheme` are public. `android.builtInKotlin=false` until AGP 10 removes the escape hatch.
 - **Expressive APIs** are still alpha-flagged in places; opt-in is isolated in `core/designsystem` and feature UI.
 - **Fakes over mocks** for domain/data; MockK kept for Android-bound voice APIs.
@@ -86,12 +95,12 @@ flowchart LR
 ## Tests
 
 ```
-./gradlew testDebugUnitTest
+./gradlew :core:car:test :core:domain:test :app:testDebugUnitTest
 ```
 
-**329 local JVM unit tests** (JUnit, Robolectric, MockK, coroutines-test, MockWebServer) cover ViewModels, `DrivingStateManager` and `CarUxRestrictionsSource`, `LimitBrowsingWhileDrivingUseCase`, WCAG 2.1 AA contrast (`ColorContrastTest`), manifest/backup allowlist contracts (`ManifestSecurityContractTest`), voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
+**336 local unit tests** across three modules (`:core:car:test` `6/6`, `:core:domain:test` `6/6`, `:app:testDebugUnitTest` `324/324`) using JUnit, Robolectric, MockK, coroutines-test, and MockWebServer. They cover `DrivingSafetyPolicy` (including fail-closed `NaN`/`±Inf`/negative speeds), `DrivingStateManager` and `CarUxRestrictionsSource`, `LimitBrowsingWhileDrivingUseCase`, ViewModels, WCAG 2.1 AA contrast (`ColorContrastTest`), manifest/backup allowlist and `network_security_config.xml` (`cleartextTrafficPermitted="false"`) contracts (`ManifestSecurityContractTest`), voice parsing, OSRM routing, Media3 playback state, the weather network/data/domain layers (retry and rate limiting, sync scheduling, activity scoring), Drive focus-mode UI, and radio empty/error/restricted rows (including ≥ 76 dp targets). An instrumented test checks every Room migration against the exported schemas in `app/schemas`.
 
-CI caches Robolectric runtime jars in `~/.m2/repository` and runs `testDebugUnitTest lintDebug assembleDebug` plus an unsigned `assembleRelease` R8 check on every pull request.
+CI caches Robolectric runtime jars in `~/.m2/repository` and runs `:core:car:test :core:domain:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` plus an unsigned `:app:assembleRelease` R8 check on every pull request.
 
 ## Build and run
 
