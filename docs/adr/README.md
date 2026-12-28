@@ -9,6 +9,7 @@ Short records of decisions that shape this codebase, in the format described in
 | [0002](0002-gitflow-branching-model.md) | Gitflow branching model | Accepted |
 | [0003](0003-weather-repository-collaborators.md) | Split the weather repository into collaborators | Accepted |
 | [0004](0004-weather-viewmodel-coordinators.md) | Extract coordinators from the weather ViewModel | Accepted |
+| [0005](0005-ux-restrictions-and-wcag-contrast.md) | Platform UX restrictions seam, lifecycle sharing, and WCAG AA enforcement | Accepted |
 
 ## Adding a record
 
