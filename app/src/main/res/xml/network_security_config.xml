@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Fail-closed network security policy: cleartext HTTP is disabled globally across all
+   domains. Every runtime endpoint (Radio streams, OSRM, OpenFreeMap tiles, Open-Meteo,
+   Nominatim, and Wikipedia) uses HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
