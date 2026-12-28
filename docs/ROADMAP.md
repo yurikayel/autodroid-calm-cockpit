@@ -60,7 +60,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Item | Effort | Notes |
 | --- | --- | --- |
 | R8 gate in CI: `assembleRelease` + `lintRelease` with a debug-signed release, plus an APK size report | S | **Partial (`assembleRelease` R8 check done, PR #21).** Unsigned `assembleRelease` exercises `proguard-rules.pro` in CI; `lintRelease` and APK size report still pending. |
-| Lint baseline burn-down | M | 38 of the 61 entries are version nags, which Renovate will cover. Fix the remaining real ones (down from 23 to 21 after wiring `backup_rules` and `data_extraction_rules` into the manifest and removing their `UnusedResources` entries). Then delete the baseline. |
+| Lint baseline burn-down | M | Down from 60 → 58 (PR #28 removed 2 `UnusedResources`) → 51 entries after pruning 7 stale/unmatched entries (`GradleDependency` 2, `NewerVersionAvailable` 2, `ObsoleteSdkInt` 3 — verified via `lintDebug`). Of the remaining 51 entries, 34 are version nags (`GradleDependency` 16, `NewerVersionAvailable` 17, `AndroidGradlePluginVersion` 1), which Renovate will cover, and 17 are other/real issues (including `OldTargetApi` 1). Fix the remaining real ones, then delete the baseline. |
 | Detekt, ktlint (with compose-rules) and Kover through `build-logic` convention plugins | M | The formatting commit needs a freeze window. Start Kover as report-only, then ratchet a coverage floor. |
 | Roborazzi matrix: brand × light/dark × en/pt × font scale × AAOS sizes, with `verifyRoborazzi` in CI | M | Replaces `GaugeCardSnapshotTest`, which captures no image today. |
 | Unit gaps: `VoiceEngines` fakes, pt-BR parser cases, `RadioPlaybackService`, `DrivingStateManager` contract | M | |
