@@ -25,17 +25,6 @@
 
     <issue
         id="GradleDependency"
-        message="A newer version of androidx.core:core-ktx than 1.17.0 is available: 1.19.1"
-        errorLine1="androidxCore = &quot;1.17.0&quot;"
-        errorLine2="               ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="5"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
         message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.9.4 is available: 2.11.1"
         errorLine1="androidxLifecycle = &quot;2.9.4&quot;"
         errorLine2="                    ~~~~~~~">
@@ -65,17 +54,6 @@
             file="../gradle/libs.versions.toml"
             line="6"
             column="21"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.activity:activity-compose than 1.11.0 is available: 1.13.0"
-        errorLine1="androidxActivity = &quot;1.11.0&quot;"
-        errorLine2="                   ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="7"
-            column="20"/>
     </issue>
 
     <issue
@@ -399,28 +377,6 @@
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.maplibre.compose:maplibre-compose than 0.13.0 is available: 0.21.0"
-        errorLine1="maplibreCompose = &quot;0.13.0&quot;"
-        errorLine2="                  ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="28"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.maplibre.gl:android-sdk-opengl than 13.0.2 is available: 13.8.0"
-        errorLine1="maplibreAndroid = &quot;13.0.2&quot;"
-        errorLine2="                  ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="29"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
         message="A newer version of io.coil-kt:coil-compose than 2.6.0 is available: 2.7.0"
         errorLine1="coil = &quot;2.6.0&quot;"
         errorLine2="       ~~~~~~~">
@@ -538,39 +494,6 @@
             file="src/main/res/values/strings.xml"
             line="37"
             column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/ShareWeather.kt"
-            line="173"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="@RequiresApi(Build.VERSION_CODES.Q)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/ShareWeather.kt"
-            line="184"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return false"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/WeatherScreen.kt"
-            line="572"
-            column="9"/>
     </issue>
 
     <issue
