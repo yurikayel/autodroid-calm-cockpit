@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,7 +40,7 @@ enum class UnknownSpeedPolicy {
  *
  * Shared `WhileSubscribed`: when no screen observes driving state (app in background), both
  * upstream telemetry and the `CarUxRestrictionsManager` listener stop after [STOP_TIMEOUT_MS].
- * Every consumer collects [isDriving]; nothing reads `.value` without a subscriber.
+ * Every consumer collects [isDriving] or [uxRestrictions]; nothing reads `.value` without a subscriber.
  */
 @Singleton
 class DrivingStateManager @Inject constructor(
@@ -51,9 +51,21 @@ class DrivingStateManager @Inject constructor(
 ) {
     private val unknownIsDriving = unknownSpeedPolicy == UnknownSpeedPolicy.TREAT_AS_DRIVING
 
+    private val platformRestrictions: StateFlow<UxRestrictionsSnapshot?> =
+        uxRestrictionsSource.observe()
+            .distinctUntilChanged()
+            // Downstream flows already apply STOP_TIMEOUT_MS, so stop immediately once both go idle.
+            .stateIn(scope, SharingStarted.WhileSubscribed(0L), null)
+
+    /** Latest platform UX restrictions (unrestricted defaults when unavailable). */
+    val uxRestrictions: StateFlow<UxRestrictionsSnapshot> = platformRestrictions
+        .map { it ?: UNRESTRICTED_SNAPSHOT }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UNRESTRICTED_SNAPSHOT)
+
     val isDriving: StateFlow<Boolean> = combine(
         telemetryRepository.vehicleState,
-        uxRestrictionsSource.observe().onStart { emit(null) }.distinctUntilChanged()
+        platformRestrictions
     ) { state, restrictions ->
         resolveIsDriving(state.speedKmh, restrictions, unknownIsDriving)
     }
@@ -64,6 +76,7 @@ class DrivingStateManager @Inject constructor(
     companion object {
         const val DRIVING_SPEED_THRESHOLD_KMH = 5f
         private const val STOP_TIMEOUT_MS = 5_000L
+        private val UNRESTRICTED_SNAPSHOT = UxRestrictionsSnapshot(requiresDistractionOptimization = false)
 
         internal fun resolveIsDriving(
             speedKmh: Float?,

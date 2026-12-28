@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -127,8 +128,13 @@ class WeatherViewModel @Inject constructor(
 
     private fun observeDrivingState() {
         viewModelScope.launch {
-            drivingStateManager.isDriving.collect { driving ->
-                _uiState.update { it.copy(isDriving = driving) }
+            combine(
+                drivingStateManager.isDriving,
+                drivingStateManager.uxRestrictions
+            ) { driving, restrictions ->
+                driving to restrictions.noKeyboard
+            }.collect { (driving, noKeyboard) ->
+                _uiState.update { it.copy(isDriving = driving, noKeyboard = noKeyboard) }
             }
         }
     }
@@ -232,6 +238,7 @@ class WeatherViewModel @Inject constructor(
      * Debounces the query and triggers geocoding searches automatically.
      */
     fun onQueryChanged(query: String) {
+        if (_uiState.value.noKeyboard && query.isNotEmpty()) return
         _uiState.update { it.copy(query = query) }
         searchQueryFlow.tryEmit(query)
 

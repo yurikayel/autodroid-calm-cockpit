@@ -260,7 +260,8 @@ internal fun CustomSearchBar(
     onQueryChange: (String) -> Unit,
     isSearching: Boolean,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    keyboardPaused: Boolean = false
 ) {
     OutlinedTextField(
         value = query,
@@ -272,6 +273,17 @@ internal fun CustomSearchBar(
                 stringResource(R.string.search_hint),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
+        },
+        supportingText = if (keyboardPaused) {
+            {
+                Text(
+                    text = stringResource(R.string.keyboard_paused_while_driving),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            null
         },
         leadingIcon = {
             Icon(
@@ -287,7 +299,7 @@ internal fun CustomSearchBar(
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
                 )
-            } else if (query.isNotEmpty()) {
+            } else if (enabled && query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         Icons.Default.Clear,
@@ -329,6 +341,7 @@ internal fun WeatherSheetHeader(
     searchQuery: String = "",
     isSearching: Boolean = false,
     searchEnabled: Boolean = true,
+    keyboardPaused: Boolean = false,
     onQueryChange: (String) -> Unit = {},
     wikipediaUrl: String? = null,
     onOpenWikipedia: (String) -> Unit = {},
@@ -373,6 +386,7 @@ internal fun WeatherSheetHeader(
                         onQueryChange = onQueryChange,
                         isSearching = isSearching,
                         enabled = searchEnabled,
+                        keyboardPaused = keyboardPaused,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(end = 8.dp)

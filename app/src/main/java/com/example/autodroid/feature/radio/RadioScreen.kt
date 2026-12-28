@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -44,11 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.autodroid.R
 import com.example.autodroid.core.demo.DemoScenario
 import com.example.autodroid.core.designsystem.AmbientBackground
 import com.example.autodroid.core.designsystem.AutoIcons
@@ -335,14 +337,21 @@ private fun RestrictedFooter(hiddenCount: Int) {
             contentDescription = null,
             modifier = Modifier.size(dimens.iconSecondary)
         )
-        Text(
-            text = "$hiddenCount more when parked",
-            style = if (compact) {
-                MaterialTheme.typography.bodyMedium
-            } else {
-                MaterialTheme.typography.titleMedium
-            }
-        )
+        Column {
+            Text(
+                text = stringResource(R.string.radio_more_when_parked),
+                style = if (compact) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.titleMedium
+                }
+            )
+            Text(
+                text = stringResource(R.string.radio_hidden_count, hiddenCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -379,7 +388,7 @@ fun GenreAvatar(
             } else {
                 MaterialTheme.typography.titleLarge
             },
-            color = Color.White
+            color = MaterialTheme.colorScheme.contentColorFor(color)
         )
     }
 }

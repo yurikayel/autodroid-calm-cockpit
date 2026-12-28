@@ -58,7 +58,8 @@ class RadioScreenTest {
         val stations = RadioStationCatalog.STATIONS.take(2)
         render(RadioUiState.Success(stations, hiddenCount = 6), onStationClick = { clickedId = it })
 
-        composeRule.onNodeWithText("6 more when parked").assertIsDisplayed()
+        composeRule.onNodeWithText("More stations available when parked").assertIsDisplayed()
+        composeRule.onNodeWithText("6 hidden").assertIsDisplayed()
         composeRule.onNodeWithText(stations[1].name)
             .assertHeightIsAtLeast(56.dp)
             .assertWidthIsAtLeast(56.dp)
