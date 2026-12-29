@@ -50,6 +50,11 @@ A concise, code-grounded reference for engineers owning AutoDroid in production 
 - **Decision:** Every PR runs unit tests, lint, `assembleDebug`, **and** unsigned `assembleRelease` with `isMinifyEnabled = true` and `isShrinkResources = true` (configured in `app/build.gradle.kts`).
 - **Why:** Reflection, Hilt/KSP wiring, `kotlinx.serialization`, `android.car` compile-only stubs, and Media3/MapLibre keep rules routinely pass debug builds and only break under R8 shrinking/obfuscation. Catching release build breaks on every PR avoids discovering them at release cut time (and note that release defaults `USE_CAR_TELEMETRY=true`, exercising the real `CarTelemetryRepository` binding path).
 
+### 10. AAOS accessibility & touch-target contract tests (`CockpitAccessibilityContractTest`)
+- **Where:** `app/src/test/java/com/example/autodroid/core/a11y/CockpitAccessibilityContractTest.kt`, `app/src/main/java/com/example/autodroid/feature/weather/ui/WeatherWeekSummary.kt` (`WeekSummarySection`).
+- **Decision:** 17 deterministic Robolectric + Compose UI tests assert that every interactive node (`hasClickAction()`) across `DriveScreen`, `RadioScreen`, and Weather sheet surfaces (`WeatherSheetHeader`, `HomeContent`, `DetailContent`) — covering parked and driving states in compact (`320 dp`), phone (`412 dp`), and wide (`1024 dp`) layouts — exposes a non-blank semantic label (`contentDescription` or `text`), touch bounds `>= 48.dp` in both axes, and non-overlapping sibling `touchBoundsInRoot` rectangles (excluding ancestor-descendant containment).
+- **Why:** On narrow panes (`< 376 dp`, such as the `320 dp` compact default with `8 dp` horizontal sheet padding and `4 dp` spacing), `WeekSummarySection` previously compressed 7 `WeekDayButton` chips to `40 dp` wide, causing 6 adjacent pairs of expanded `48 dp` touch targets to overlap by `4.0 × 128.0 dp`. Enforcing a `48.dp` minimum chip width (`MinDayTouchTarget`) with `horizontalScroll` only when `(maxWidth - totalSpacing) / count < 48.dp` removes all 6 overlaps while leaving `>= 376 dp` phone and head-unit layouts unchanged.
+
 ## Failure Mode & On-Call Triage Table
 
 | Symptom | Likely Cause | Exact File / Class | Verification Test / Command |
@@ -64,6 +69,7 @@ A concise, code-grounded reference for engineers owning AutoDroid in production 
 | HTTP stream/API request fails immediately with cleartext error | Endpoint uses `http://` instead of `https://`; blocked intentionally by global `cleartextTrafficPermitted="false"` | `app/src/main/res/xml/network_security_config.xml` | `./gradlew.bat :app:testDebugUnitTest --tests "*.ManifestSecurityContractTest"` |
 | Backup/transfer security test fails after adding preferences or DB | Non-`<include>` rule, `database`/`root` domain, or unexpected entry added to backup allowlist; missing explicit `android:exported` on a manifest component | `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/src/main/AndroidManifest.xml` | `./gradlew.bat :app:testDebugUnitTest --tests "*.ManifestSecurityContractTest"` |
 | Debug passes, CI `Release R8 check (unsigned)` fails | Missing ProGuard/R8 keep rule, Hilt binding issue under `USE_CAR_TELEMETRY=true`, or stripped reflection/serialization metadata | `app/build.gradle.kts`, `app/proguard-rules.pro`, `.github/workflows/ci.yml` | `./gradlew.bat :app:assembleRelease --no-daemon` |
+| Interactive control lacks a11y label, shrinks `< 48 dp`, or overlaps a sibling touch target on narrow panes | Missing `contentDescription`/`text`, tight container compressing chips below `48 dp` (e.g., `WeekSummarySection` on `< 376 dp` viewports), or insufficient spacing between expanded touch bounds | `app/.../core/a11y/CockpitAccessibilityContractTest.kt`, `app/.../feature/weather/ui/WeatherWeekSummary.kt` | `./gradlew.bat :app:testDebugUnitTest --tests "*.CockpitAccessibilityContractTest"` |
 
 ## Standard Verification Command
 
