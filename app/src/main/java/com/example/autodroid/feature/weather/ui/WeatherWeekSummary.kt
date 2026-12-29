@@ -6,14 +6,19 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,10 +47,15 @@ import com.example.autodroid.feature.weather.ui.util.weatherCodeDescription
 import com.example.autodroid.feature.weather.ui.util.weatherCodeIcon
 import kotlin.math.roundToInt
 
+private val MinDayTouchTarget = 48.dp
+
 /**
  * Equal-width row of day chips filling the parent. Today is index 0 (selected by default).
  * Each chip shows weekday + date, weather icon, temp range, and precipitation — no per-day
  * activity name/score and no section title. Tapping updates [selectedDayIndex] via [onDaySelected].
+ *
+ * When the container is too narrow for every chip to keep a [MinDayTouchTarget] width (e.g. 320dp
+ * panes), the row scrolls horizontally so adjacent touch targets never shrink or overlap.
  */
 @Composable
 internal fun WeekSummarySection(
@@ -54,24 +64,37 @@ internal fun WeekSummarySection(
     onDaySelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(DetailLayout.DayRowHeight),
-        horizontalArrangement = Arrangement.spacedBy(DetailLayout.DayButtonSpacing)
+            .height(DetailLayout.DayRowHeight)
     ) {
-        forecast.dailyForecasts.forEachIndexed { index, day ->
-            // Days are date-aligned since wave 1, so the date is a stable identity.
-            key(day.date) {
-                WeekDayButton(
-                    day = day,
-                    dayIndex = index,
-                    selected = index == selectedDayIndex,
-                    onClick = { onDaySelected(index) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
+        val count = forecast.dailyForecasts.size
+        val spacing = DetailLayout.DayButtonSpacing
+        val totalSpacing = spacing * (count - 1).coerceAtLeast(0)
+        val fitsWithoutScroll = count == 0 || (maxWidth - totalSpacing) / count >= MinDayTouchTarget
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (fitsWithoutScroll) Modifier else Modifier.horizontalScroll(rememberScrollState())),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            forecast.dailyForecasts.forEachIndexed { index, day ->
+                // Days are date-aligned since wave 1, so the date is a stable identity.
+                key(day.date) {
+                    val chipModifier = if (fitsWithoutScroll) {
+                        Modifier.weight(1f).fillMaxHeight()
+                    } else {
+                        Modifier.width(MinDayTouchTarget).fillMaxHeight()
+                    }
+                    WeekDayButton(
+                        day = day,
+                        dayIndex = index,
+                        selected = index == selectedDayIndex,
+                        onClick = { onDaySelected(index) },
+                        modifier = chipModifier
+                    )
+                }
             }
         }
     }
