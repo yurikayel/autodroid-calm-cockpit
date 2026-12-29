@@ -3,9 +3,11 @@ package com.example.autodroid.core.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /** Width at which car / landscape layout tokens apply (matches nav rail). */
 const val WideLayoutBreakpointDp = 600
@@ -79,11 +81,18 @@ object CarDimens {
 val LocalCarDimens = staticCompositionLocalOf { CarDimens.Wide }
 
 @Composable
+internal fun containerWidthDp(): Int {
+    val density = LocalDensity.current
+    val widthPx = LocalWindowInfo.current.containerSize.width
+    return with(density) { widthPx.toDp().value.roundToInt() }
+}
+
+@Composable
 fun rememberCarDimens(): CarDimensTokens {
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    val widthDp = containerWidthDp()
     return remember(widthDp) { CarDimens.forWidth(widthDp) }
 }
 
 @Composable
 fun isWideLayout(): Boolean =
-    LocalConfiguration.current.screenWidthDp >= WideLayoutBreakpointDp
+    containerWidthDp() >= WideLayoutBreakpointDp
