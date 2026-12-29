@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
 val LocalBrand = compositionLocalOf { Brand.NORTHWIND }
@@ -36,7 +35,7 @@ fun AutoDroidTheme(
 ) {
     val colorScheme = brandColorSchemes(brand, darkTheme)
     val motion = if (focusMode) MotionScheme.standard() else MotionScheme.expressive()
-    val dimens = CarDimens.forWidth(LocalConfiguration.current.screenWidthDp)
+    val dimens = rememberCarDimens()
 
     CompositionLocalProvider(
         LocalBrand provides brand,
