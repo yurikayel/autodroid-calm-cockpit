@@ -43,10 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -244,7 +244,10 @@ private fun MapBottomSheetScaffold(
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
     val sheetShape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner)
     val peekFraction = if (inDetail) SHEET_DETAIL_PEEK_FRACTION else SHEET_HOME_PEEK_FRACTION
-    val peekHeight = LocalConfiguration.current.screenHeightDp.dp * peekFraction
+    val windowHeight = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.height.toDp()
+    }
+    val peekHeight = windowHeight * peekFraction
     val mapHeight = rememberSheetMapHeight(
         sheetState = sheetState,
         peekFraction = peekFraction,
@@ -510,9 +513,8 @@ private fun rememberSheetMapHeight(
     cornerOverlap: Dp
 ): Dp {
     val density = LocalDensity.current
-    val fallbackPx = with(density) {
-        (LocalConfiguration.current.screenHeightDp.dp * (1f - peekFraction)).toPx()
-    }
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height.toFloat()
+    val fallbackPx = windowHeightPx * (1f - peekFraction)
     val overlapPx = with(density) { cornerOverlap.toPx() }
     val heightPx by produceState(
         initialValue = mapLayoutHeightPx(fallbackPx, overlapPx),

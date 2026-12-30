@@ -338,6 +338,7 @@ internal fun WeatherSheetHeader(
     sheetFullyExpanded: Boolean,
     onBack: () -> Unit,
     onShare: () -> Unit,
+    modifier: Modifier = Modifier,
     searchQuery: String = "",
     isSearching: Boolean = false,
     searchEnabled: Boolean = true,
@@ -346,8 +347,7 @@ internal fun WeatherSheetHeader(
     wikipediaUrl: String? = null,
     onOpenWikipedia: (String) -> Unit = {},
     overlayOnHero: Boolean = false,
-    isDriving: Boolean = false,
-    modifier: Modifier = Modifier
+    isDriving: Boolean = false
 ) {
     val touchTarget = LocalCarDimens.current.touchTarget
     val drivingTarget = if (isDriving) Modifier.size(touchTarget) else Modifier
