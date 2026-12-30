@@ -108,6 +108,33 @@ class ManifestSecurityContractTest {
         )
     }
 
+    @Test
+    fun `RadioPlaybackService is the only exported service and exposes strictly media session actions`() {
+        val manifest = parseXml(mainFile("AndroidManifest.xml"))
+        val application = manifest.getElementsByTagName("application").item(0) as Element
+        val exportedServices = application.childElements()
+            .filter { it.tagName == "service" && it.androidAttr("exported") == "true" }
+
+        assertEquals("expected exactly one exported <service>", 1, exportedServices.size)
+        val radioService = exportedServices.single()
+        assertEquals(".core.media.RadioPlaybackService", radioService.androidAttr("name"))
+        assertEquals("mediaPlayback", radioService.androidAttr("foregroundServiceType"))
+        assertEquals("ExportedService", radioService.getAttributeNS(TOOLS_NS, "ignore"))
+
+        val filters = radioService.childElements().filter { it.tagName == "intent-filter" }
+        assertEquals("expected exactly one <intent-filter> on RadioPlaybackService", 1, filters.size)
+        val actions = filters.single().childElements()
+            .filter { it.tagName == "action" }
+            .map { it.androidAttr("name") }
+            .toSet()
+        assertEquals(EXPECTED_MEDIA_SERVICE_ACTIONS, actions)
+        val extraChildren = filters.single().childElements().filter { it.tagName != "action" }
+        assertTrue(
+            "RadioPlaybackService intent-filter must only declare media actions, found: ${extraChildren.map { it.tagName }}",
+            extraChildren.isEmpty()
+        )
+    }
+
     private fun assertAllowlistOnly(section: Element, label: String) {
         val rules = section.childElements()
         assertTrue("$label must declare at least one <include> rule", rules.isNotEmpty())
@@ -165,9 +192,15 @@ class ManifestSecurityContractTest {
 
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+        const val TOOLS_NS = "http://schemas.android.com/tools"
         const val WEATHER_DB_NAME = "weather_database"
         val VALID_EXPORTED_VALUES = setOf("true", "false")
         val COMPONENT_TAGS = setOf("activity", "activity-alias", "service", "receiver", "provider")
+        val EXPECTED_MEDIA_SERVICE_ACTIONS = setOf(
+            "androidx.media3.session.MediaLibraryService",
+            "androidx.media3.session.MediaSessionService",
+            "android.media.browse.MediaBrowserService"
+        )
         val EXPECTED_ALLOWLIST = listOf(
             BackupInclude(domain = "file", path = "datastore/theme_preferences.preferences_pb")
         )
