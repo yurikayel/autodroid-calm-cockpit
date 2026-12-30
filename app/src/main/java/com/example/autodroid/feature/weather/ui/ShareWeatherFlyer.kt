@@ -166,9 +166,9 @@ private object FlyerType {
 internal fun ShareWeatherFlyer(
     location: Location,
     days: List<DailyForecast>,
+    modifier: Modifier = Modifier,
     selectedDayIndex: Int = 0,
-    rankedActivities: List<RankedActivity> = emptyList(),
-    modifier: Modifier = Modifier
+    rankedActivities: List<RankedActivity> = emptyList()
 ) {
     val forecastDays = days.take(MAX_FLYER_DAYS)
     val selectedDay = forecastDays.getOrNull(selectedDayIndex) ?: forecastDays.firstOrNull()

@@ -51,6 +51,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -101,7 +102,8 @@ internal fun HomeContent(
     var selectedHomeTabIndex by remember { mutableIntStateOf(0) }
     // Material3 1.3.x PullToRefreshBox has no `enabled`; use Modifier.pullToRefresh instead.
     // Same driving rules as the dashboard: no pull-to-refresh, no result browsing, short lists.
-    val canPullToRefresh = sheetPeeked && scrollState.value == 0 && !uiState.isDriving
+    val isAtTop by remember { derivedStateOf { scrollState.value == 0 } }
+    val canPullToRefresh = sheetPeeked && isAtTop && !uiState.isDriving
     val homeErrors = remember(uiState.search, uiState.mapTapFetch, uiState.topPicksFetch) {
         uiState.homeLaneErrors()
     }
