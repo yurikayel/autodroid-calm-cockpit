@@ -387,50 +387,6 @@
     </issue>
 
     <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val peekHeight = LocalConfiguration.current.screenHeightDp.dp * peekFraction"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/WeatherScreen.kt"
-            line="278"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="        (LocalConfiguration.current.screenHeightDp.dp * (1f - peekFraction)).toPx()"
-        errorLine2="         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/WeatherScreen.kt"
-            line="548"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/ShareWeatherFlyer.kt"
-            line="170"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/WeatherComponents.kt"
-            line="343"
-            column="5"/>
-    </issue>
-
-    <issue
         id="LogNotTimber"
         message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
         errorLine1="            Log.e(TAG, message, throwable)"
@@ -449,79 +405,6 @@
         <location
             file="src/main/java/com/example/autodroid/feature/weather/data/util/LogCrashReporter.kt"
             line="20"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;low&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;week_summary_row_cd&quot;>%1$s %2$s, high %3$d low %4$d, %5$d mm precipitation&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="37"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 29. Merge all the resources in this folder into `mipmap-anydpi`.">
-        <location
-            file="src/main/res/mipmap-anydpi-v26"/>
-    </issue>
-
-    <issue
-        id="FrequentlyChangingValue"
-        message="Reading a value annotated with @FrequentlyChangingValue inside composition"
-        errorLine1="    val canPullToRefresh = sheetPeeked &amp;&amp; scrollState.value == 0"
-        errorLine2="                                                      ~~~~~">
-        <location
-            file="src/main/java/com/example/autodroid/feature/weather/ui/WeatherHome.kt"
-            line="100"
-            column="55"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_weather_mark_mono` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_weather_mark_mono.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.home_top_picks_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;home_top_picks_title&quot;>Top picks for you&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="19"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.home_history_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;home_history_title&quot;>Recently viewed&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="21"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.tab_activities` appears to be unused"
-        errorLine1="    &lt;string name=&quot;tab_activities&quot;>Activities&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="34"
             column="13"/>
     </issue>
 
