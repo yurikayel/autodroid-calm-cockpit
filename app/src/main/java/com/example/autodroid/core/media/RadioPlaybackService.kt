@@ -145,16 +145,11 @@ class RadioPlaybackService : MediaLibraryService() {
         }
 
         // The service is exported so the system/automotive media UI can bind; refuse every other
-        // app. Trusted = this app, the system UI, platform media controllers.
+        // app and grant trusted callers only Media3 default session/library and player commands.
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo
-        ): MediaSession.ConnectionResult =
-            if (controller.isTrusted) {
-                super.onConnect(session, controller)
-            } else {
-                MediaSession.ConnectionResult.reject()
-            }
+        ): MediaSession.ConnectionResult = resolveConnection(controller)
 
         // Controllers only get to name a station; the stream URL always comes from our catalog.
         override fun onAddMediaItems(
@@ -175,7 +170,21 @@ class RadioPlaybackService : MediaLibraryService() {
         return getRadioStations().getOrDefault(emptyList()).also { nowPlayingStore.setStations(it) }
     }
 
-    private companion object {
+    internal companion object {
         const val ROOT_ID = "radio_root"
+
+        /**
+         * Grants only Media3's default session/library and player commands (zero custom commands)
+         * to trusted controllers; rejects every untrusted caller.
+         */
+        fun resolveConnection(controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
+            if (controller.isTrusted) {
+                MediaSession.ConnectionResult.accept(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
+                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
+                )
+            } else {
+                MediaSession.ConnectionResult.reject()
+            }
     }
 }
