@@ -2,8 +2,6 @@
 
 package com.example.autodroid.feature.weather.ui
 
-import com.example.autodroid.domain.usecase.LimitBrowsingWhileDrivingUseCase.Companion.MAX_ITEMS_WHILE_DRIVING
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -109,7 +107,7 @@ internal fun HomeContent(
     }
     val searchResults = remember(uiState.search) { uiState.searchResults.distinctBy { it.id } }
     val showSearchResults = searchResults.isNotEmpty() && !uiState.isDriving
-    val displayLimit = if (uiState.isDriving) MAX_ITEMS_WHILE_DRIVING else Int.MAX_VALUE
+    val displayLimit = uiState.maxBrowsingItems
     val topPicks = remember(uiState.topPicks, displayLimit) { uiState.topPicks.take(displayLimit) }
     val recentHistory = remember(uiState.recentHistory, displayLimit) {
         uiState.recentHistory.take(displayLimit)

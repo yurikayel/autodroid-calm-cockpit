@@ -1,6 +1,8 @@
 package com.example.autodroid.feature.weather.ui
 
+import com.example.autodroid.core.automotive.UxRestrictionsSnapshot
 import com.example.autodroid.core.navigation.Route
+import com.example.autodroid.domain.usecase.LimitBrowsingWhileDrivingUseCase.Companion.MAX_ITEMS_WHILE_DRIVING
 import com.example.autodroid.feature.weather.domain.model.Location
 import com.example.autodroid.feature.weather.domain.model.RankedActivity
 import com.example.autodroid.feature.weather.domain.model.RouteWeatherForecast
@@ -38,6 +40,7 @@ data class WeatherUiState(
     val deviceLocation: Location? = null,
     val isDriving: Boolean = false,
     val noKeyboard: Boolean = false,
+    val maxCumulativeContentItems: Int = UxRestrictionsSnapshot.UNLIMITED_CONTENT_ITEMS,
     val activeRoute: Route? = null,
     val routeForecast: RouteWeatherForecast? = null,
     val shareInProgress: Boolean = false
@@ -50,6 +53,14 @@ data class WeatherUiState(
 
     /** Free-keyboard search is disabled while driving or when `UX_RESTRICTIONS_NO_KEYBOARD` is active. */
     val isSearchInputEnabled: Boolean get() = !isDriving && !noKeyboard
+
+    /** Max visible browsing items on home sheets, mirroring [LimitBrowsingWhileDrivingUseCase]. */
+    val maxBrowsingItems: Int
+        get() = when {
+            !isDriving -> Int.MAX_VALUE
+            maxCumulativeContentItems >= 0 -> maxCumulativeContentItems
+            else -> MAX_ITEMS_WHILE_DRIVING
+        }
 
     /** Detail is showing a forecast with at least one day, so there is something to share. */
     val canShare: Boolean
