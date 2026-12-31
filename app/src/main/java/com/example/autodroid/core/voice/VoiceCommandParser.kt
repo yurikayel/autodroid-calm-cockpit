@@ -55,12 +55,17 @@ object VoiceCommandParser {
     private val FUEL = Regex("""\b(?:fuel|combustivel|gasolina)\b""")
     private val WEATHER_GENERIC = Regex("""\b(?:weather|forecast|previsao|clima|como\s+esta\s+o\s+tempo)\b""")
 
-    private val TRAILING_FILLER = Regex("""\s+(?:please|por\s+favor|pfv)$""", OPTS)
+    private val TRAILING_FILLER = Regex("""(?:^|\s+)(?:please|por\s+favor|pfv)$""", OPTS)
     private val EDGE_PUNCT = Regex("""^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$""")
+    private val FORMAT_CHARS = Regex("""\p{Cf}+""")
+    private val CONTROL_AND_SPACE = Regex("""[\p{Cc}\p{Z}]+""")
+
+    internal const val MAX_COMMAND_LENGTH = 512
 
     fun parse(command: String): VoiceAction {
-        val raw = Normalizer.normalize(command, Normalizer.Form.NFC).trim()
-        val norm = normalize(command)
+        if (command.isEmpty() || command.length > MAX_COMMAND_LENGTH) return VoiceAction.UNKNOWN
+        val raw = sanitize(command)
+        val norm = normalize(raw)
         if (norm.isEmpty()) return VoiceAction.UNKNOWN
 
         if (ALONG_ROUTE.containsMatchIn(norm)) return VoiceAction.WEATHER_ALONG_ROUTE
@@ -72,6 +77,13 @@ object VoiceCommandParser {
         if (WEATHER_GENERIC.containsMatchIn(norm)) return VoiceAction.WEATHER("")
         return VoiceAction.UNKNOWN
     }
+
+    /** NFC-normalize, strip invisible/bidi format chars, and collapse control/whitespace to single spaces. */
+    private fun sanitize(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFC)
+            .replace(FORMAT_CHARS, "")
+            .replace(CONTROL_AND_SPACE, " ")
+            .trim()
 
     /** Lowercase, strip accents, replace punctuation with single spaces. */
     internal fun normalize(text: String): String =
@@ -89,6 +101,6 @@ object VoiceCommandParser {
             .replace(TRAILING_FILLER, "")
             .replace(EDGE_PUNCT, "")
             .trim()
-        return cleaned.ifEmpty { null }
+        return cleaned.takeIf { it.any(Char::isLetterOrDigit) }
     }
 }
