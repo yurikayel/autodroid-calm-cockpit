@@ -1,10 +1,10 @@
 # AutoDroid
 
 [![CI](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/badge/release-v1.3.0-blue.svg)](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.3.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-An Android Automotive OS (AAOS) app (**v1.2.0**): a multi-brand **Calm Cockpit** with vehicle telemetry, a voice companion, Media3 internet radio, route-aware weather, and UI that respects driving restrictions.
+An Android Automotive OS (AAOS) app (**v1.3.0**): a multi-brand **Calm Cockpit** with vehicle telemetry, a voice companion, Media3 internet radio, route-aware weather, and UI that respects driving restrictions.
 
 It runs on a standard emulator. Vehicle telemetry is simulated behind a repository interface in debug builds so the platform source (`CarPropertyManager`, default in release) can be swapped in without touching the UI or the domain rules. Driving UX restrictions read from `CarUxRestrictionsManager` when available, with a fail-closed speed fallback. Radio streams, geocoding, routing and forecasts use real network services.
 
@@ -145,7 +145,7 @@ From Drive, tap the orb or use simulation: *“what is the weather”*, *“weat
 
 For a map of the Android concepts in this codebase and where each one lives, see [docs/SHOWCASE.md](docs/SHOWCASE.md).
 
-See the [roadmap](docs/ROADMAP.md) and [v1.2.0 release notes](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.2.0): `CarDrivingStateManager`, runtime permission re-subscription, design system and pt-BR, additional quality gates (Roborazzi, Detekt, Kover), modularisation, Baseline Profiles and a signed release.
+See the [roadmap](docs/ROADMAP.md) and [v1.3.0 release notes](https://github.com/yurikayel/autodroid-calm-cockpit/releases/tag/v1.3.0): `CarDrivingStateManager`, runtime permission re-subscription, design system and pt-BR, additional quality gates (Roborazzi, Detekt, Kover), modularisation, Baseline Profiles and a signed release.
 
 ## Contributing
 

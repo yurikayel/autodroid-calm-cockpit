@@ -106,7 +106,7 @@ Wave 3 must not touch ViewModel logic, telemetry, the Room schema, Media3 servic
 | Nightly AAOS AVD job (non-required) | L | Smoke tests for the Hilt graph, nav graph, `RadioPlaybackService` and Room migrations. Add a VHAL property injection recipe. |
 | Release workflow | M | A `v*` tag builds a signed AAB and APK and creates a GitHub Release with generated notes. The keystore lives in secrets and the version comes from the tag. |
 | `docs/THIRD_PARTY.md` and stream licensing | S | **Partial (`docs/THIRD_PARTY.md` done).** Documents SPDX licenses for `libs.versions.toml` and external services, linked from `README.md`. Contact Radio Paradise and review Nominatim/OSRM usage policies before publishing a public binary. |
-| Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | **`v1.2.0` prepared (`versionCode = 3`, `versionName = "1.2.0"`).** Tag/release pending after merge; `v2.0.0` pending M2–M5. |
+| Cut v1.2.0 after M0/M1 and v2.0.0 after M2–M5 | S | **`v1.2.0` released (2026-12-28); `v1.3.0` prepared (`versionCode = 4`, `versionName = "1.3.0"`).** `v2.0.0` pending M2–M5. |
 
 ## M7: Storytelling
 
