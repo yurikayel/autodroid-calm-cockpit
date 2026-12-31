@@ -201,7 +201,7 @@ private fun PendingShareCapture(
 ) {
     val location = uiState.selectedLocation
     val forecast = uiState.forecast
-    if (uiState.shareInProgress && location != null && forecast != null) {
+    if (uiState.shareInProgress && !uiState.isDriving && location != null && forecast != null) {
         ShareWeatherCapture(
             location = location,
             days = forecast.dailyForecasts,
