@@ -40,10 +40,10 @@ class ColorContrastTest {
         failures: MutableList<String>
     ) {
         for ((pairName, foreground, background) in pairs) {
-            val ratio = contrastRatio(foreground, background)
+            val ratio = WcagContrast.ratio(foreground, background)
             if (ratio < minRatio) {
                 failures += "$schemeLabel [$pairName]: %.2f:1 < %.1f:1 (%s on %s)"
-                    .format(ratio, minRatio, foreground.toHex(), background.toHex())
+                    .format(ratio, minRatio, WcagContrast.toHex(foreground), WcagContrast.toHex(background))
             }
         }
     }
@@ -79,13 +79,20 @@ class ColorContrastTest {
         Triple("outline/surfaceContainerHighest", s.outline, s.surfaceContainerHighest)
     )
 
-    private fun contrastRatio(a: Color, b: Color): Double {
+    private companion object {
+        const val MIN_NORMAL_TEXT_RATIO = 4.5
+        const val MIN_UI_COMPONENT_RATIO = 3.0
+    }
+}
+
+internal object WcagContrast {
+    fun ratio(a: Color, b: Color): Double {
         val lumA = relativeLuminance(a)
         val lumB = relativeLuminance(b)
         return (max(lumA, lumB) + 0.05) / (min(lumA, lumB) + 0.05)
     }
 
-    private fun relativeLuminance(color: Color): Double =
+    fun relativeLuminance(color: Color): Double =
         0.2126 * linearize(color.red) +
             0.7152 * linearize(color.green) +
             0.0722 * linearize(color.blue)
@@ -95,11 +102,10 @@ class ColorContrastTest {
         return if (v <= 0.04045) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
     }
 
-    private fun Color.toHex(): String =
-        "#%02X%02X%02X".format((red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
-
-    private companion object {
-        const val MIN_NORMAL_TEXT_RATIO = 4.5
-        const val MIN_UI_COMPONENT_RATIO = 3.0
-    }
+    fun toHex(color: Color): String =
+        "#%02X%02X%02X".format(
+            (color.red * 255).toInt(),
+            (color.green * 255).toInt(),
+            (color.blue * 255).toInt()
+        )
 }
