@@ -132,9 +132,20 @@ class WeatherViewModel @Inject constructor(
                 drivingStateManager.isDriving,
                 drivingStateManager.uxRestrictions
             ) { driving, restrictions ->
-                driving to restrictions.noKeyboard
-            }.collect { (driving, noKeyboard) ->
-                _uiState.update { it.copy(isDriving = driving, noKeyboard = noKeyboard) }
+                Triple(driving, restrictions.noKeyboard, restrictions.maxCumulativeContentItems)
+            }.collect { (driving, noKeyboard, maxItems) ->
+                if (driving && _uiState.value.shareInProgress) {
+                    shareWatchdogJob?.cancel()
+                    shareWatchdogJob = null
+                }
+                _uiState.update {
+                    it.copy(
+                        isDriving = driving,
+                        noKeyboard = noKeyboard,
+                        maxCumulativeContentItems = maxItems,
+                        shareInProgress = if (driving) false else it.shareInProgress
+                    )
+                }
             }
         }
     }
@@ -238,7 +249,7 @@ class WeatherViewModel @Inject constructor(
      * Debounces the query and triggers geocoding searches automatically.
      */
     fun onQueryChanged(query: String) {
-        if (_uiState.value.noKeyboard && query.isNotEmpty()) return
+        if (!_uiState.value.isSearchInputEnabled && query.isNotEmpty()) return
         _uiState.update { it.copy(query = query) }
         searchQueryFlow.tryEmit(query)
 
@@ -445,7 +456,7 @@ class WeatherViewModel @Inject constructor(
      */
     fun onShareRequested() {
         val state = _uiState.value
-        if (state.shareInProgress || !state.canShare) return
+        if (state.shareInProgress || !state.canShare || state.isDriving) return
         _uiState.update { it.copy(shareInProgress = true) }
         shareWatchdogJob?.cancel()
         shareWatchdogJob = viewModelScope.launch {
