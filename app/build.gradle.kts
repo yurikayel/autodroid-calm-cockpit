@@ -16,8 +16,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // Robolectric 4.16 covers API 36; keep instrumented runner defaults.
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
