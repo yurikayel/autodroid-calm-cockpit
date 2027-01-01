@@ -2,6 +2,7 @@ package com.example.autodroid.core.network
 
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -12,8 +13,20 @@ class RetrofitFactory(
     private val client: OkHttpClient,
     private val json: Json
 ) {
-    /** Retrofit for [baseUrl] (must end with `/`). */
-    fun create(baseUrl: String): Retrofit = builder().baseUrl(baseUrl).build()
+    /**
+     * Retrofit for an HTTPS [baseUrl] (must end with `/`).
+     *
+     * Matches `network_security_config.xml` (`cleartextTrafficPermitted="false"`) by failing
+     * closed on cleartext `http://` or malformed URLs. Use the [HttpUrl] overload for local
+     * `MockWebServer` tests.
+     */
+    fun create(baseUrl: String): Retrofit {
+        val parsed = baseUrl.toHttpUrl()
+        require(parsed.isHttps) {
+            "Retrofit baseUrl must use HTTPS (got '${parsed.scheme}')"
+        }
+        return create(parsed)
+    }
 
     /** Retrofit for [baseUrl], e.g. a MockWebServer URL in tests. */
     fun create(baseUrl: HttpUrl): Retrofit = builder().baseUrl(baseUrl).build()
