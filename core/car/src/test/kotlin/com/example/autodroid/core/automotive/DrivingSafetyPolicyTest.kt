@@ -7,6 +7,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.nextDown
+import kotlin.math.nextUp
 
 class DrivingSafetyPolicyTest {
 
@@ -90,5 +92,104 @@ class DrivingSafetyPolicyTest {
 
         assertEquals(1, emissions.size)
         assertNull(emissions.single())
+    }
+
+    @Test
+    fun `resolveIsDriving enforces exact IEEE-754 boundaries around speed threshold`() {
+        val threshold = DrivingSafetyPolicy.DRIVING_SPEED_THRESHOLD_KMH
+        val parkedSpeeds = listOf(-0.0f, 0f, Float.MIN_VALUE, threshold.nextDown(), threshold)
+        val drivingSpeeds = listOf(threshold.nextUp(), Float.MAX_VALUE)
+        val restrictionsCases = listOf(null, DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT)
+
+        for (restrictions in restrictionsCases) {
+            for (unknownIsDriving in listOf(false, true)) {
+                for (speed in parkedSpeeds) {
+                    assertFalse(
+                        "speed=$speed restrictions=$restrictions unknown=$unknownIsDriving",
+                        DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving)
+                    )
+                }
+                for (speed in drivingSpeeds) {
+                    assertTrue(
+                        "speed=$speed restrictions=$restrictions unknown=$unknownIsDriving",
+                        DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `resolveIsDriving treats negative extremes as unknown under both policies`() {
+        val unknownSpeeds = listOf(
+            -Float.MIN_VALUE,
+            -0.001f,
+            -Float.MAX_VALUE,
+            Float.NaN,
+            Float.POSITIVE_INFINITY,
+            Float.NEGATIVE_INFINITY
+        )
+        for (speed in unknownSpeeds) {
+            assertTrue("fail-closed speed=$speed", DrivingSafetyPolicy.resolveIsDriving(speed, null, unknownIsDriving = true))
+            assertFalse("fail-open speed=$speed", DrivingSafetyPolicy.resolveIsDriving(speed, null, unknownIsDriving = false))
+        }
+    }
+
+    @Test
+    fun `resolveIsDriving stays true when requiresDistractionOptimization is true across all boundary speeds`() {
+        val restricted = UxRestrictionsSnapshot(requiresDistractionOptimization = true)
+        val speeds = listOf(
+            0f,
+            -0.0f,
+            DrivingSafetyPolicy.DRIVING_SPEED_THRESHOLD_KMH,
+            null,
+            Float.NaN,
+            Float.POSITIVE_INFINITY,
+            Float.NEGATIVE_INFINITY,
+            -1f
+        )
+
+        for (speed in speeds) {
+            assertTrue("fail-closed speed=$speed", DrivingSafetyPolicy.resolveIsDriving(speed, restricted, unknownIsDriving = true))
+            assertTrue("fail-open speed=$speed", DrivingSafetyPolicy.resolveIsDriving(speed, restricted, unknownIsDriving = false))
+        }
+    }
+
+    @Test
+    fun `resolveIsDriving ignores noKeyboard and content cap when distraction optimization is false`() {
+        val restrictions = UxRestrictionsSnapshot(
+            requiresDistractionOptimization = false,
+            noKeyboard = true,
+            maxCumulativeContentItems = 0
+        )
+
+        assertFalse(DrivingSafetyPolicy.resolveIsDriving(0f, restrictions, unknownIsDriving = true))
+        assertFalse(DrivingSafetyPolicy.resolveIsDriving(5f, restrictions, unknownIsDriving = true))
+        assertTrue(DrivingSafetyPolicy.resolveIsDriving(5.01f, restrictions, unknownIsDriving = false))
+        assertTrue(DrivingSafetyPolicy.resolveIsDriving(null, restrictions, unknownIsDriving = true))
+        assertFalse(DrivingSafetyPolicy.resolveIsDriving(Float.NaN, restrictions, unknownIsDriving = false))
+    }
+
+    @Test
+    fun `resolveIsDriving handles combined speed and restriction state transitions`() {
+        val unrestricted = DrivingSafetyPolicy.UNRESTRICTED_SNAPSHOT
+        val restricted = UxRestrictionsSnapshot(requiresDistractionOptimization = true)
+        val steps = listOf(
+            Triple(0f, unrestricted, false to false),
+            Triple(6f, unrestricted, true to true),
+            Triple(0f, restricted, true to true),
+            Triple(0f, unrestricted, false to false),
+            Triple(Float.NaN, unrestricted, true to false),
+            Triple(null, null, true to false),
+            Triple(Float.NEGATIVE_INFINITY, unrestricted, true to false),
+            Triple(Float.POSITIVE_INFINITY, unrestricted, true to false),
+            Triple(3f, unrestricted, false to false)
+        )
+
+        for ((index, step) in steps.withIndex()) {
+            val (speed, restrictions, expected) = step
+            assertEquals("step $index fail-closed", expected.first, DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving = true))
+            assertEquals("step $index fail-open", expected.second, DrivingSafetyPolicy.resolveIsDriving(speed, restrictions, unknownIsDriving = false))
+        }
     }
 }

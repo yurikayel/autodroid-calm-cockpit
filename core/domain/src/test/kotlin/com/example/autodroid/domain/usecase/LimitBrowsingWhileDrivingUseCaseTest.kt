@@ -69,4 +69,81 @@ class LimitBrowsingWhileDrivingUseCaseTest {
         assertEquals(8, result.stations.size)
         assertFalse(result.isRestricted)
     }
+
+    @Test
+    fun `empty list is never restricted across parked driving zero negative and max caps`() {
+        val caps = listOf(0, -1, -5, Int.MIN_VALUE, max, Int.MAX_VALUE)
+
+        for (isDriving in listOf(false, true)) {
+            for (cap in caps) {
+                val result = limit(emptyList(), isDriving = isDriving, maxCumulativeContentItems = cap)
+                assertTrue("driving=$isDriving cap=$cap", result.stations.isEmpty())
+                assertEquals("driving=$isDriving cap=$cap", 0, result.hiddenCount)
+                assertFalse("driving=$isDriving cap=$cap", result.isRestricted)
+            }
+        }
+    }
+
+    @Test
+    fun `negative maxCumulativeContentItems values fall back to default cap while driving`() {
+        val negativeCaps = listOf(-1, -2, -100, Int.MIN_VALUE)
+        val input = stations(max + 3)
+
+        for (cap in negativeCaps) {
+            val result = limit(input, isDriving = true, maxCumulativeContentItems = cap)
+            assertEquals("cap=$cap", max, result.stations.size)
+            assertEquals("cap=$cap", 3, result.hiddenCount)
+            assertTrue("cap=$cap", result.isRestricted)
+            assertEquals("cap=$cap", input.take(max), result.stations)
+        }
+    }
+
+    @Test
+    fun `Int MAX_VALUE cap keeps full list without overflow while driving`() {
+        val input = stations(max + 5)
+
+        val result = limit(input, isDriving = true, maxCumulativeContentItems = Int.MAX_VALUE)
+
+        assertEquals(input, result.stations)
+        assertEquals(0, result.hiddenCount)
+        assertFalse(result.isRestricted)
+    }
+
+    @Test
+    fun `exact cap boundary stays unrestricted and plus one hides one preserving order`() {
+        val caps = listOf(0, 1, max)
+
+        for (cap in caps) {
+            val exactInput = stations(cap)
+            val exact = limit(exactInput, isDriving = true, maxCumulativeContentItems = cap)
+            assertEquals("exact cap=$cap", exactInput, exact.stations)
+            assertEquals("exact cap=$cap", 0, exact.hiddenCount)
+            assertFalse("exact cap=$cap", exact.isRestricted)
+
+            val overInput = stations(cap + 1)
+            val over = limit(overInput, isDriving = true, maxCumulativeContentItems = cap)
+            assertEquals("over cap=$cap", overInput.take(cap), over.stations)
+            assertEquals("over cap=$cap", 1, over.hiddenCount)
+            assertTrue("over cap=$cap", over.isRestricted)
+        }
+    }
+
+    @Test
+    fun `transitioning from driving to parked restores full unmodified station list`() {
+        val original = stations(max + 4)
+
+        val parkedBefore = limit(original, isDriving = false)
+        val drivingCustom = limit(original, isDriving = true, maxCumulativeContentItems = 2)
+        val drivingDefault = limit(original, isDriving = true)
+        val parkedAfter = limit(original, isDriving = false, maxCumulativeContentItems = 2)
+
+        assertEquals(original, parkedBefore.stations)
+        assertEquals(2, drivingCustom.stations.size)
+        assertEquals(max + 2, drivingCustom.hiddenCount)
+        assertEquals(max, drivingDefault.stations.size)
+        assertEquals(4, drivingDefault.hiddenCount)
+        assertEquals(original, parkedAfter.stations)
+        assertEquals(0, parkedAfter.hiddenCount)
+        assertFalse(parkedAfter.isRestricted)
+    }
 }
